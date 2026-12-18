@@ -8,7 +8,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from llm_observability.create_observability import create_observability
 from llm_observability.feedback import Feedback, RequestRef
 from llm_observability.observability_settings import ObservabilitySettings
-from llm_observability.observe_steps import Observability
+from llm_observability.observe_steps import Observability, Redactor
 from llm_observability.store import Store
 
 STEP_ATTRIBUTES = {
@@ -61,14 +61,16 @@ def keep_text(text: str) -> str:
 
 
 def start_recording(
-    settings: ObservabilitySettings | None = None, redact=keep_text
+    settings: ObservabilitySettings | None = None,
+    redact: Redactor = keep_text,
+    resource_attributes: dict[str, str] | None = None,
 ) -> Recording:
     """Creates an `Observability` whose spans go to memory."""
     exporter = InMemorySpanExporter()
     feedback = FeedbackList()
     store = Store(
         span_exporter=exporter,
-        resource_attributes={"made_up.project": "the-project"},
+        resource_attributes=resource_attributes or {"made_up.project": "the-project"},
         step_attributes=STEP_ATTRIBUTES,
         feedback_store=feedback,
     )

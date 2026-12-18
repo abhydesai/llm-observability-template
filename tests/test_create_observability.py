@@ -2,7 +2,7 @@
 
 from opentelemetry import trace
 
-from tests.recording_store import STEP_ATTRIBUTES, Recording
+from tests.recording_store import STEP_ATTRIBUTES, Recording, start_recording
 
 
 def test_every_span_resource_names_the_project(recording: Recording) -> None:
@@ -40,3 +40,11 @@ def test_each_kind_of_step_carries_the_attributes_the_store_gives_it(
 
 def test_the_provider_is_not_made_opentelemetry_global(recording: Recording) -> None:
     assert trace.get_tracer_provider() is not recording.observability.tracer_provider
+
+
+def test_a_store_cannot_replace_the_project_on_the_resource() -> None:
+    recording = start_recording(resource_attributes={"service.name": "made-up"})
+    with recording.observability.request("ask"):
+        pass
+    assert recording.span("ask").resource.attributes["service.name"] == "the-project"
+    recording.observability.shutdown()

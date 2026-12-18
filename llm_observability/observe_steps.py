@@ -21,6 +21,7 @@ class StepHandle:
     def __init__(self, span: Span) -> None:
         self._span = span
         context = span.get_span_context()
+        # A span that records nothing, as when OTEL_SDK_DISABLED is set, names no trace.
         recorded = context.is_valid and span.is_recording()
         self.trace_id: str | None = format(context.trace_id, "032x") if recorded else None
 
@@ -40,7 +41,7 @@ class ModelCallHandle(StepHandle):
     """A model call's handle."""
 
 
-def mark_failed(span: Span, error: BaseException) -> None:
+def mark_failed(span: Span, error: Exception) -> None:
     """Marks a span failed: status ERROR with no description, and the exception's class.
 
     The exception's message is text that may hold personal data, so it is not written.
@@ -117,10 +118,13 @@ class Observability:
         """Opens a span under the current one; an exception marks it failed and goes on.
 
         OpenTelemetry's own exception recording is off, because it writes the message.
+        A cancellation or an interrupt (not an `Exception`) leaves without failing the
+        step. Where a name is given twice, the library's wins over the store's, and the
+        store's over the caller's.
         """
         all_attributes: dict[str, AttributeValue] = {
-            **self._store.step_attributes.get(step, {}),
             **attributes,
+            **self._store.step_attributes.get(step, {}),
             names.STEP: step,
         }
         with self._tracer.start_as_current_span(
@@ -131,6 +135,6 @@ class Observability:
         ) as span:
             try:
                 yield handle_type(span)
-            except BaseException as error:
+            except Exception as error:
                 mark_failed(span, error)
                 raise

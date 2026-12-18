@@ -23,7 +23,7 @@ def create_observability(
     as OpenTelemetry's global one, so it does not change what other code records.
     """
     resource = Resource.create(
-        {names.SERVICE_NAME: settings.project_name, **store.resource_attributes}
+        {**store.resource_attributes, names.SERVICE_NAME: settings.project_name}
     )
     provider = TracerProvider(resource=resource, sampler=ALWAYS_ON)
     provider.add_span_processor(BatchSpanProcessor(store.span_exporter))

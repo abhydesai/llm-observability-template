@@ -151,7 +151,11 @@ def phoenix_store(settings: ObservabilitySettings, *,
   setting says. The library marks the failure itself: status ERROR with no
   description, and `error.type` with the exception's class name.
 - A step is failed exactly when an exception leaves its helper. The same exception
-  reaches the caller.
+  reaches the caller. A cancellation or an interrupt, such as a stream the client
+  closed, is not an `Exception` and does not fail the step.
+- Where the caller, the store and the library give an attribute of the same name, the
+  library's wins over the store's, and the store's over the caller's. The configured
+  project is the resource's `service.name`, whatever the store's resource gives.
 - Caller attributes go on the request span only. They are for ids, names and numbers,
   and the README says not to put a user's text in them.
 

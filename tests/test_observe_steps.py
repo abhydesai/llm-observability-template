@@ -1,10 +1,12 @@
 """Rules 1, 8 and 14: one trace per request, failed steps, and the caller's attributes."""
 
 import threading
+from collections.abc import Generator
 
 import pytest
+from opentelemetry.trace import INVALID_SPAN
 
-from llm_observability.observe_steps import Observability
+from llm_observability.observe_steps import Observability, RequestHandle
 from tests.recording_store import Recording, parent_span_id
 
 
@@ -131,3 +133,34 @@ def test_model_and_tool_spans_carry_the_genai_names(recording: Recording) -> Non
     assert model["gen_ai.request.model"] == "model-a"
     assert tool["gen_ai.operation.name"] == "execute_tool"
     assert tool["gen_ai.tool.name"] == "lookup_a"
+
+
+def test_a_step_closed_by_a_cancellation_is_not_failed(recording: Recording) -> None:
+    def streamed_answer() -> Generator[str]:
+        with recording.observability.request("streamed"):
+            yield "first part"
+            yield "second part"
+
+    stream = streamed_answer()
+    next(stream)
+    stream.close()  # the client went away; GeneratorExit leaves the step
+    span = recording.span("streamed")
+    assert span.status.is_unset
+    assert "error.type" not in span.attributes
+
+
+def test_caller_attributes_do_not_replace_the_library_or_store_names(
+    recording: Recording,
+) -> None:
+    given = {"llm_observability.step": "made-up", "made_up.kind": "made-up"}
+    with recording.observability.request("ask", attributes=given):
+        pass
+    attributes = recording.span("ask").attributes
+    assert attributes["llm_observability.step"] == "request"
+    assert attributes["made_up.kind"] == "REQUEST_KIND"
+
+
+def test_a_span_that_records_nothing_gives_no_trace_id_and_no_reference() -> None:
+    handle = RequestHandle(INVALID_SPAN)
+    assert handle.trace_id is None
+    assert handle.request_ref is None
