@@ -41,6 +41,7 @@ Secrets are read from a `.env` file, which git ignores. `.env.example` lists the
 AttributeValue = str | bool | int | float
 Redactor = Callable[[str], str]
 
+
 @dataclass(frozen=True)
 class ObservabilitySettings:
     project_name: str
@@ -48,35 +49,43 @@ class ObservabilitySettings:
     store_api_key: str | None = None
     capture_content: bool = False
 
+
 class ChatMessage(TypedDict):
     role: str
     content: str
 
+
 @dataclass(frozen=True)
-class PendingWait:               # plain fields, so an application can store it as JSON
+class PendingWait:  # plain fields, so an application can store it as JSON
     name: str
-    traceparent: str | None      # none when nothing was being recorded
+    traceparent: str | None  # none when nothing was being recorded
     started_at_unix_nano: int
 
-@dataclass(frozen=True)
-class RequestRef:              # names one request; plain fields, so it can be stored as JSON
-    trace_id: str                # 32 hex characters
-    span_id: str                 # the request's own span, 16 hex characters
 
 @dataclass(frozen=True)
-class Feedback:                  # at least one field is set
-    rating: str | None = None    # a label the application chooses, such as "good" or "poor"
+class RequestRef:  # names one request; plain fields, so it can be stored as JSON
+    trace_id: str  # 32 hex characters
+    span_id: str  # the request's own span, 16 hex characters
+
+
+@dataclass(frozen=True)
+class Feedback:  # at least one field is set
+    rating: str | None = None  # a label the application chooses, such as "good" or "poor"
     correction: str | None = None
     note: str | None = None
 
+
 class FeedbackStore(Protocol):
-    def write_feedback(self, request: RequestRef, feedback: Feedback) -> None: ...  # may raise
+    def write_feedback(
+        self, request: RequestRef, feedback: Feedback
+    ) -> None: ...  # may raise
+
 
 @dataclass(frozen=True)
-class Store:                                                    # SWAP POINT
+class Store:  # SWAP POINT
     span_exporter: SpanExporter
     resource_attributes: Mapping[str, str]
-    step_attributes: Mapping[str, Mapping[str, str]]   # extra attributes per kind of step
+    step_attributes: Mapping[str, Mapping[str, str]]  # extra attributes per kind of step
     feedback_store: FeedbackStore
 ```
 

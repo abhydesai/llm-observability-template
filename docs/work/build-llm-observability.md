@@ -34,7 +34,7 @@ lines, with lock files not counted.
 | 4.2 | 1 |
 | 4.3 | 1 |
 
-**Stage 0: finish starting the project** (`docs/agents/START.md`)
+**Stage 0: finish starting the project**
 
 - [ ] 0.1 Create the Python project: `pyproject.toml`, the two empty packages
       `llm_observability` and `support_assistant`, `tests/`. Set up the checks, the

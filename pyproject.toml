@@ -1,0 +1,33 @@
+[project]
+name = "llm-observability-template"
+version = "0.0.0"
+description = "A small library to start from, that records an LLM application's steps."
+requires-python = ">=3.12"
+readme = "README.md"
+license = "MIT"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "lefthook",
+    "pytest",
+    "pytest-cov",
+    "pytest-socket",
+    "ruff",
+    "ty",
+]
+
+[tool.ruff]
+line-length = 90
+
+[tool.ruff.lint]
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = """--disable-socket --cov=llm_observability --cov=support_assistant \
+--cov-report=term-missing --cov-fail-under=80"""
