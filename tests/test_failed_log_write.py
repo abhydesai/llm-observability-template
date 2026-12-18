@@ -9,7 +9,7 @@ import pytest
 
 from llm_observability.feedback import Feedback, RequestRef, record_feedback
 from llm_observability.observability_settings import ObservabilitySettings
-from tests.recording_store import start_recording
+from tests.recording_store import Recording, start_recording
 
 
 class OrderNotFound(LookupError):
@@ -46,22 +46,29 @@ def broken_log_handler(tmp_path: Path) -> Iterator[None]:
         handler.close()
 
 
+def caught_from_a_tool_call(recording: Recording, raised: Exception) -> BaseException:
+    """Raises `raised` inside a tool call and returns what reached the caller."""
+    try:
+        with (
+            pytest.raises(BaseException) as caught,
+            recording.observability.tool_call("lookup"),
+        ):
+            raise raised
+    finally:
+        recording.observability.shutdown()
+    return caught.value
+
+
 @pytest.mark.usefixtures("broken_log_handler")
 def test_a_failing_log_handler_does_not_replace_the_callers_exception() -> None:
     settings = ObservabilitySettings(project_name="the-project", capture_content=True)
     recording = start_recording(settings=settings, redact=raise_on_redact)
     raised = OrderNotFound("no order A-9999 for jane@example.com")
-    with (
-        pytest.raises(BaseException) as caught,
-        recording.observability.tool_call("lookup"),
-    ):
-        raise raised
-    assert caught.value is raised
+    assert caught_from_a_tool_call(recording, raised) is raised
 
 
 @pytest.mark.usefixtures("broken_log_handler")
-def test_a_failing_log_handler_does_not_make_feedback_raise() -> None:
-    recording = start_recording()
+def test_a_failing_log_handler_does_not_make_feedback_raise(recording: Recording) -> None:
     assert recording.observability.record_feedback(None, Feedback("poor")) is False
     malformed = RequestRef(trace_id="not-hex", span_id="b" * 16)
     assert recording.observability.record_feedback(malformed, Feedback("poor")) is False
@@ -81,9 +88,4 @@ def test_a_failing_log_handler_on_a_dropped_message_keeps_the_exception() -> Non
     settings = ObservabilitySettings(project_name="the-project", capture_content=True)
     recording = start_recording(settings=settings)
     raised = MessageThatRaises()
-    with (
-        pytest.raises(BaseException) as caught,
-        recording.observability.tool_call("lookup"),
-    ):
-        raise raised
-    assert caught.value is raised
+    assert caught_from_a_tool_call(recording, raised) is raised
