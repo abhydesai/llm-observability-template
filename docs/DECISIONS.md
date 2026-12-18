@@ -139,3 +139,28 @@ built.
   caller's own attribute such as a customer id.
 - Rejected or not built: keeping one customer's traces from another's readers, which is
   the store's concern.
+
+### 2026-12-18: add the community files from agent-repo-template 2026-12-13
+
+- Why: the repo is public, and GitHub's Community standards checklist looks for a code
+  of conduct, a contributing guide, a security policy, issue forms and a pull request
+  template. All five were added, as in the other public templates of the set, with a
+  limit of about 700 changed lines a pull request. Security reports go through GitHub's
+  private vulnerability reporting.
+- Rejected or not built: an email address for reports, since the maintainer is one
+  person.
+
+### 2026-12-18: the tests run with sockets blocked
+
+- Why: rule 25 says the test suite opens no network connection. pytest-socket's
+  `--disable-socket` makes any attempt fail the test, and one test checks that it is on.
+- Rejected or not built: Playwright and its browser in CI, since the repo has no
+  frontend.
+
+### 2026-12-18: the secrets scan passes over the local harness's folders
+
+- Why: `gitleaks dir .` reads git-ignored folders too, and the planning records, the
+  panels, the briefs and `.scratch/` hold paths inside the home folder. Git ignores
+  them, so they never reach the repo. The rule still applies to every tracked file,
+  and CI scans every commit.
+- Rejected or not built: removing the home-folder rule.
