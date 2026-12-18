@@ -267,7 +267,7 @@ def test_one_store_sends_two_feedbacks_on_the_same_transport() -> None:
 def test_feedback_not_sent_does_not_wait_on_the_spans() -> None:
     recording = start_recording()
     flushes: list[bool] = []
-    recording.observability.flush = lambda: flushes.append(True)  # type: ignore[method-assign]
+    recording.observability.flush = lambda: flushes.append(True)
     assert recording.observability.record_feedback(None, Feedback("poor")) is False
     assert recording.observability.record_feedback(REQUEST, Feedback()) is False
     assert flushes == []

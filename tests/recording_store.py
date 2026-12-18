@@ -1,10 +1,11 @@
 """A `Store` that keeps spans in memory and feedback in a list, for the tests."""
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from opentelemetry.sdk.trace import ReadableSpan
+from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from llm_observability.capture_content import Redactor
@@ -87,3 +88,20 @@ def start_recording(
         clock_unix_nano=clock_unix_nano,
     )
     return Recording(observability, exporter, feedback)
+
+
+class BrokenExporter(SpanExporter):
+    """An exporter that raises on every call, as a store that is down may."""
+
+    def __init__(self) -> None:
+        self.exports_tried = 0
+
+    def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
+        self.exports_tried += 1
+        raise ConnectionError("the store is down")
+
+    def force_flush(self, timeout_millis: int = 30_000) -> bool:
+        raise ConnectionError("the store is down")
+
+    def shutdown(self) -> None:
+        raise ConnectionError("the store is down")

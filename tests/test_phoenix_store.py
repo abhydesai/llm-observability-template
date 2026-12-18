@@ -8,15 +8,13 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
     ExportTraceServiceRequest,
 )
 from opentelemetry.proto.common.v1.common_pb2 import KeyValue
-from opentelemetry.sdk.trace import ReadableSpan
-from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from requests.adapters import HTTPAdapter
 
 from llm_observability.create_observability import create_observability
 from llm_observability.observability_settings import ObservabilitySettings
 from llm_observability.observe_steps import Observability
 from llm_observability.store import Store
-from tests.recording_store import FeedbackList, keep_text
+from tests.recording_store import BrokenExporter, FeedbackList, keep_text
 
 STORE_KEY = "store-key-made-up-1234"
 
@@ -149,23 +147,6 @@ def test_spans_name_the_project_and_carry_the_span_kinds_phoenix_shows(
         "chat m": None,
         "execute_tool lookup": None,
     }
-
-
-class BrokenExporter(SpanExporter):
-    """An exporter that raises on every call, as a store that is down may."""
-
-    def __init__(self) -> None:
-        self.exports_tried = 0
-
-    def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
-        self.exports_tried += 1
-        raise ConnectionError("the store is down")
-
-    def force_flush(self, timeout_millis: int = 30_000) -> bool:
-        raise ConnectionError("the store is down")
-
-    def shutdown(self) -> None:
-        raise ConnectionError("the store is down")
 
 
 def test_an_exporter_that_raises_changes_no_answer_and_raises_nothing() -> None:

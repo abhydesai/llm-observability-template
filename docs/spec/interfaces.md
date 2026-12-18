@@ -245,6 +245,8 @@ class ChatReply:
     output_tokens: int | None
 
 class ChatModel(Protocol):                                      # SWAP POINT
+    provider: str                # with `model`, names the model span before the call
+    model: str
     def complete(self, messages: Sequence[ChatMessage]) -> ChatReply: ...
 
 @dataclass(frozen=True)
@@ -263,7 +265,8 @@ class SupportAnswer:
 def find_policy(question: str) -> str
 def look_up_order(order_id: str, sleep: Callable[[float], None] = time.sleep) -> Order
 def answer_support_question(question: str, order_id: str, *,
-                            observability: Observability, model: ChatModel) -> SupportAnswer
+                            observability: Observability, model: ChatModel,
+                            sleep: Callable[[float], None] = time.sleep) -> SupportAnswer
 def resume_after_approval(pending: PendingRefund, approved: bool, *,
                           observability: Observability, model: ChatModel) -> SupportAnswer
 def mask_email_addresses(text: str) -> str     # the demo's redaction function
@@ -274,6 +277,10 @@ def run_demo() -> None                         # uv run python -m support_assist
   picks the note that shares the most words with the question.
 - One order carries a delay in its lookup, which makes the slow request. The delay
   goes through the `sleep` argument, so a test passes its own.
+- A question that names "refund" asks for the order's total back. Up to the shop's
+  limit the refund is issued; over it, the request ends with `begin_wait` after the
+  model's answer, and `resume_after_approval` records the wait and answers the staff
+  decision in a second request under the wait span.
 - `ScriptedChatModel` returns fixed text and token counts. `HttpChatModel` posts to an
   endpoint in the OpenAI chat format, `POST /v1/chat/completions`, and reads the first
   choice's text, the returned model name, `usage.prompt_tokens` and
