@@ -17,11 +17,14 @@ READ_FROM_THE_ENVIRONMENT = (
     "SUPPORT_MODEL_API_KEY",
 )
 
+# OpenTelemetry's own variable that turns recording off; a test sets it when it needs.
+OPENTELEMETRY_SWITCH = "OTEL_SDK_DISABLED"
+
 
 @pytest.fixture(autouse=True)
 def no_settings_from_the_machine(monkeypatch: pytest.MonkeyPatch) -> None:
     """Removes the variables above, so a key on the developer's machine is not read."""
-    for name in READ_FROM_THE_ENVIRONMENT:
+    for name in (*READ_FROM_THE_ENVIRONMENT, OPENTELEMETRY_SWITCH):
         monkeypatch.delenv(name, raising=False)
 
 

@@ -195,3 +195,36 @@ def test_store_attributes_do_not_replace_the_model_or_tool_names() -> None:
     assert tool["llm_observability.step"] == "tool_call"
     assert model["made_up.kind"] == "MODEL_KIND"
     recording.observability.shutdown()
+
+
+def test_a_request_inside_a_span_of_other_code_starts_its_own_trace(
+    recording: Recording,
+) -> None:
+    other_tracer = recording.observability.tracer_provider.get_tracer("other")
+    with other_tracer.start_as_current_span("other code"):
+        with recording.observability.request("first"):
+            pass
+        with recording.observability.request("second"):
+            pass
+    other = recording.span("other code")
+    first = recording.span("first")
+    second = recording.span("second")
+    assert first.parent is None and second.parent is None
+    trace_ids = {s.context.trace_id for s in (other, first, second)}
+    assert len(trace_ids) == 3
+
+
+def test_recording_turned_off_by_opentelemetry_leaves_the_helpers_working(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OTEL_SDK_DISABLED", "true")
+    recording = start_recording()
+    with (
+        recording.observability.request("ask") as request,
+        recording.observability.tool_call("lookup") as lookup,
+    ):
+        pass
+    assert request.trace_id is None and request.request_ref is None
+    assert lookup.trace_id is None
+    assert recording.spans() == []
+    recording.observability.shutdown()

@@ -3,6 +3,7 @@
 from collections.abc import Callable, Generator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 
+from opentelemetry.context import Context
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.trace import Span, Status, StatusCode
 
@@ -69,9 +70,17 @@ class Observability:
     def request(
         self, name: str, *, attributes: Mapping[str, AttributeValue] | None = None
     ) -> AbstractContextManager[RequestHandle]:
-        """Records a request, the first step of a trace, with the caller's attributes."""
+        """Records a request, the first step of a new trace, with the caller's attributes.
+
+        A request opened inside a span of other code still starts its own trace.
+        """
         return self._step(
-            names.REQUEST_STEP, name, {}, RequestHandle, caller_attributes=attributes
+            names.REQUEST_STEP,
+            name,
+            {},
+            RequestHandle,
+            caller_attributes=attributes,
+            parent=Context(),
         )
 
     def model_call(
@@ -117,8 +126,10 @@ class Observability:
         library_attributes: dict[str, AttributeValue],
         handle_type: type[H],
         caller_attributes: Mapping[str, AttributeValue] | None = None,
+        parent: Context | None = None,
     ) -> Generator[H]:
-        """Opens a span under the current one; an exception marks it failed and goes on.
+        """Opens a span under `parent`, or else the current span; an exception marks it
+        failed and goes on.
 
         OpenTelemetry's own exception recording is off, because it writes the message.
         A cancellation or an interrupt (not an `Exception`) leaves without failing the
@@ -133,6 +144,7 @@ class Observability:
         }
         with self._tracer.start_as_current_span(
             span_name,
+            context=parent,
             attributes=all_attributes,
             record_exception=False,
             set_status_on_exception=False,
