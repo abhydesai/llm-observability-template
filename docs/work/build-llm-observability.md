@@ -45,7 +45,7 @@ lines, with lock files not counted.
 
 **Stage 1: one trace per request**
 
-- [ ] 1.1 `span_attribute_names.py`, `observability_settings.py`, `store.py`,
+- [x] 1.1 `span_attribute_names.py`, `observability_settings.py`, `store.py`,
       `create_observability.py` and `observe_steps.py`: the settings, the `Store`
       type, the tracer provider, and the helpers for a request, a retrieval, a tool
       call and a model call without its text or tokens. Tests use a `Store`
