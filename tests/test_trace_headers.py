@@ -89,6 +89,7 @@ def test_baggage_is_neither_read_nor_written(recording: Recording) -> None:
     token = context.attach(baggage.set_baggage("customer.id", "c-17"))
     try:
         with recording.observability.request("ask", incoming_headers=incoming):
+            assert baggage.get_baggage("customer.email") is None
             outgoing = recording.observability.outgoing_headers()
     finally:
         context.detach(token)
