@@ -1,6 +1,6 @@
 # Build the LLM observability template
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -36,7 +36,7 @@ lines, with lock files not counted.
 
 **Stage 0: finish starting the project**
 
-- [ ] 0.1 Create the Python project: `pyproject.toml`, the two empty packages
+- [x] 0.1 Create the Python project: `pyproject.toml`, the two empty packages
       `llm_observability` and `support_assistant`, `tests/`. Set up the checks, the
       hooks and the CI workflow, with the network blocked in tests. Add the community
       files and `.env.example`. See the `check` job pass once on GitHub. Delete the
