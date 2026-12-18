@@ -208,17 +208,18 @@ class Observability:
     def record_feedback(self, request: RequestRef | None, feedback: Feedback) -> bool:
         """Records what a person said about one answer; true only if the store took it.
 
-        The correction and the note are redacted whatever the capture setting is. The
-        finished spans are sent first, so the store has the request's span before the
-        feedback names it.
+        The correction and the note are redacted whatever the capture setting is. When
+        there is feedback to send, the finished spans are sent first, so the store has
+        the request's span before the feedback names it. A flush that raises counts
+        as a store error.
         """
-        self.flush()
         return record_feedback(
-            request,
-            feedback,
-            write=self._store.feedback_store.write_feedback,
-            redact=self._redact,
+            request, feedback, write=self._send_spans_then_feedback, redact=self._redact
         )
+
+    def _send_spans_then_feedback(self, request: RequestRef, feedback: Feedback) -> None:
+        self.flush()
+        self._store.feedback_store.write_feedback(request, feedback)
 
     def outgoing_headers(self) -> dict[str, str]:
         """Returns the headers to send to another service, naming the current span."""
