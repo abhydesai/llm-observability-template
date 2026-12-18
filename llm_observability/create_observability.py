@@ -9,8 +9,9 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.sampling import ALWAYS_ON
 
 from llm_observability import span_attribute_names as names
+from llm_observability.capture_content import Redactor
 from llm_observability.observability_settings import ObservabilitySettings
-from llm_observability.observe_steps import Observability, Redactor
+from llm_observability.observe_steps import Observability
 from llm_observability.store import Store
 
 

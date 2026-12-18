@@ -7,10 +7,11 @@ from dataclasses import dataclass, field
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from llm_observability.capture_content import Redactor
 from llm_observability.create_observability import create_observability
 from llm_observability.feedback import Feedback, RequestRef
 from llm_observability.observability_settings import ObservabilitySettings
-from llm_observability.observe_steps import Observability, Redactor
+from llm_observability.observe_steps import Observability
 from llm_observability.store import Store
 
 STEP_ATTRIBUTES = {
