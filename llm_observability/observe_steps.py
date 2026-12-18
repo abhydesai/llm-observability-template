@@ -70,7 +70,9 @@ class Observability:
         self, name: str, *, attributes: Mapping[str, AttributeValue] | None = None
     ) -> AbstractContextManager[RequestHandle]:
         """Records a request, the first step of a trace, with the caller's attributes."""
-        return self._step(names.REQUEST_STEP, name, dict(attributes or {}), RequestHandle)
+        return self._step(
+            names.REQUEST_STEP, name, {}, RequestHandle, caller_attributes=attributes
+        )
 
     def model_call(
         self, *, provider: str, model: str
@@ -112,8 +114,9 @@ class Observability:
         self,
         step: str,
         span_name: str,
-        attributes: dict[str, AttributeValue],
+        library_attributes: dict[str, AttributeValue],
         handle_type: type[H],
+        caller_attributes: Mapping[str, AttributeValue] | None = None,
     ) -> Generator[H]:
         """Opens a span under the current one; an exception marks it failed and goes on.
 
@@ -123,8 +126,9 @@ class Observability:
         store's over the caller's.
         """
         all_attributes: dict[str, AttributeValue] = {
-            **attributes,
+            **(caller_attributes or {}),
             **self._store.step_attributes.get(step, {}),
+            **library_attributes,
             names.STEP: step,
         }
         with self._tracer.start_as_current_span(

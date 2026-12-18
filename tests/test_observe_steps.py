@@ -7,7 +7,12 @@ import pytest
 from opentelemetry.trace import INVALID_SPAN
 
 from llm_observability.observe_steps import Observability, RequestHandle
-from tests.recording_store import Recording, parent_span_id
+from tests.recording_store import (
+    STEP_ATTRIBUTES,
+    Recording,
+    parent_span_id,
+    start_recording,
+)
 
 
 def run_one_request(observability: Observability, label: str) -> None:
@@ -164,3 +169,29 @@ def test_a_span_that_records_nothing_gives_no_trace_id_and_no_reference() -> Non
     handle = RequestHandle(INVALID_SPAN)
     assert handle.trace_id is None
     assert handle.request_ref is None
+
+
+def test_store_attributes_do_not_replace_the_model_or_tool_names() -> None:
+    clashing = {
+        "gen_ai.operation.name": "from-the-store",
+        "gen_ai.provider.name": "from-the-store",
+        "gen_ai.request.model": "from-the-store",
+        "gen_ai.tool.name": "from-the-store",
+        "llm_observability.step": "from-the-store",
+    }
+    step_attributes = {
+        step: {**given, **clashing} for step, given in STEP_ATTRIBUTES.items()
+    }
+    recording = start_recording(step_attributes=step_attributes)
+    run_one_request(recording.observability, "a")
+    model = recording.span("chat model-a").attributes
+    tool = recording.span("execute_tool lookup_a").attributes
+    assert model["gen_ai.operation.name"] == "chat"
+    assert model["gen_ai.provider.name"] == "made-up"
+    assert model["gen_ai.request.model"] == "model-a"
+    assert model["llm_observability.step"] == "model_call"
+    assert tool["gen_ai.operation.name"] == "execute_tool"
+    assert tool["gen_ai.tool.name"] == "lookup_a"
+    assert tool["llm_observability.step"] == "tool_call"
+    assert model["made_up.kind"] == "MODEL_KIND"
+    recording.observability.shutdown()

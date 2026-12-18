@@ -64,6 +64,7 @@ def start_recording(
     settings: ObservabilitySettings | None = None,
     redact: Redactor = keep_text,
     resource_attributes: dict[str, str] | None = None,
+    step_attributes: dict[str, dict[str, str]] | None = None,
 ) -> Recording:
     """Creates an `Observability` whose spans go to memory."""
     exporter = InMemorySpanExporter()
@@ -71,7 +72,7 @@ def start_recording(
     store = Store(
         span_exporter=exporter,
         resource_attributes=resource_attributes or {"made_up.project": "the-project"},
-        step_attributes=STEP_ATTRIBUTES,
+        step_attributes=step_attributes or STEP_ATTRIBUTES,
         feedback_store=feedback,
     )
     observability = create_observability(
