@@ -1,13 +1,10 @@
 """What a person said about one answer, the reference to its request, and recording it."""
 
-import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from llm_observability.capture_content import Redactor, redact_or_none
-
-logger = logging.getLogger("llm_observability")
+from llm_observability.capture_content import Redactor, redact_or_none, warn
 
 TRACE_ID = re.compile(r"[0-9a-f]{32}")
 SPAN_ID = re.compile(r"[0-9a-f]{16}")
@@ -46,7 +43,7 @@ def record_feedback(
     forms are refused rather than read.
     """
     if request is None or not is_well_formed(request):
-        logger.warning("Feedback was not recorded: no request, or a malformed one")
+        warn("Feedback was not recorded: no request, or a malformed one")
         return False
     redacted = Feedback(
         rating=feedback.rating,
@@ -58,9 +55,7 @@ def record_feedback(
     try:
         write(request, redacted)
     except Exception as error:  # noqa: BLE001  # recording never changes the answer
-        logger.warning(
-            "Feedback was not recorded: the store raised %s", type(error).__name__
-        )
+        warn("Feedback was not recorded: the store raised %s", type(error).__name__)
         return False
     return True
 

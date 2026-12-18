@@ -32,7 +32,19 @@ def redact_or_none(redact: Redactor, text: str, kind: str) -> str | None:
 
 def log_not_recorded(kind: str, what_happened: str) -> None:
     """Logs that a text was left out, without the text."""
-    logger.warning("The %s was not recorded: %s", kind, what_happened)
+    warn("The %s was not recorded: %s", kind, what_happened)
+
+
+def warn(message: str, *args: object) -> None:
+    """Logs a warning, best-effort: an `Exception` from a log handler is swallowed.
+
+    The library's warnings sit on paths that must leave the caller's result or
+    exception unchanged. Anything other than an `Exception` is not covered.
+    """
+    try:
+        logger.warning(message, *args)
+    except Exception:  # noqa: BLE001, S110  # a log write never changes the answer
+        pass
 
 
 class ContentCapture:
