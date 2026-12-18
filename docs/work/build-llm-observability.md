@@ -45,7 +45,7 @@ lines, with lock files not counted.
 
 **Stage 1: one trace per request**
 
-- [ ] 1.1 `span_attribute_names.py`, `observability_settings.py`, `store.py`,
+- [x] 1.1 `span_attribute_names.py`, `observability_settings.py`, `store.py`,
       `create_observability.py` and `observe_steps.py`: the settings, the `Store`
       type, the tracer provider, and the helpers for a request, a retrieval, a tool
       call and a model call without its text or tokens. Tests use a `Store`
@@ -109,6 +109,10 @@ None.
 ## Notes for the next session
 
 `docs/spec/phoenix.md` holds what a running Phoenix showed.
+
+Until step 3.1 builds `phoenix_store.py`, `create_observability` takes `store` as a
+required argument; 3.1 gives it its default. The `clock_unix_nano` argument comes with
+step 1.3, and `incoming_headers` with step 1.2.
 
 Once the community files are on `main`, two settings are Abhy's, each asked before it
 is changed: turn on private vulnerability reporting

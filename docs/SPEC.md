@@ -60,7 +60,12 @@ replace.
 
 Update this section in the change that builds a part.
 
-- Built: nothing yet. The build plan is `docs/work/build-llm-observability.md`.
+- Built: the settings, the `Store` type, the tracer provider, and the helpers for a
+  request, a retrieval, a tool call and a model call, without the model call's text or
+  tokens.
+- Not built yet: the trace headers, the wait on a person, the text and tokens,
+  `phoenix_store.py`, feedback and the example. The build plan is
+  `docs/work/build-llm-observability.md`.
 
 ## How it works
 
