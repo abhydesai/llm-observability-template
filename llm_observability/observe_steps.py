@@ -107,7 +107,16 @@ def mark_failed(span: Span, error: Exception, capture: ContentCapture) -> None:
     """
     span.set_status(Status(StatusCode.ERROR))
     span.set_attribute(names.ERROR_TYPE, type(error).__name__)
-    texts = capture.redacted(span, [str(error)], "exception message")
+    if not capture.records_text(span):
+        return  # the message is not read at all, so a broken `__str__` cannot fail here
+    try:
+        message = str(error)
+    except Exception as failure:  # noqa: BLE001  # the caller's exception goes on
+        capture.drop(
+            span, "exception message", f"reading it raised {type(failure).__name__}"
+        )
+        return
+    texts = capture.redacted(span, [message], "exception message")
     if texts is not None:
         span.add_event(names.EXCEPTION_EVENT, {names.EXCEPTION_MESSAGE: texts[0]})
 

@@ -26,7 +26,7 @@ class ContentCapture:
         span, and logs `kind` and the exception's class only, since the message may
         repeat the text. Any `Exception` from `redact` counts; nothing else is covered.
         """
-        if not self._capture_content or not span.is_recording():
+        if not self.records_text(span):
             return None
         results: list[str] = []
         for text in texts:
@@ -35,14 +35,19 @@ class ContentCapture:
             try:
                 result = self._redact(text)
             except Exception as error:  # noqa: BLE001
-                self._drop(span, kind, f"raised {type(error).__name__}")
+                self.drop(span, kind, f"redaction raised {type(error).__name__}")
                 return None
             if not isinstance(result, str):
-                self._drop(span, kind, f"returned {type(result).__name__}")
+                self.drop(span, kind, f"redaction returned {type(result).__name__}")
                 return None
             results.append(result)
         return results
 
-    def _drop(self, span: Span, kind: str, what_happened: str) -> None:
+    def records_text(self, span: Span) -> bool:
+        """Whether text given for this span would be recorded at all."""
+        return self._capture_content and span.is_recording()
+
+    def drop(self, span: Span, kind: str, what_happened: str) -> None:
+        """Marks the span as missing a text, and logs what happened without the text."""
         span.set_attribute(names.CONTENT_DROPPED, True)
-        logger.warning("The %s was not recorded: redaction %s", kind, what_happened)
+        logger.warning("The %s was not recorded: %s", kind, what_happened)

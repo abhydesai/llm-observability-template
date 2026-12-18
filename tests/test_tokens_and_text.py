@@ -128,6 +128,8 @@ def test_with_capture_on_the_recorded_text_is_the_redaction_output() -> None:
         "exception.message": "no order A-9999 for [email]"
     }
     assert "llm_observability.content_dropped" not in model
+    assert model["gen_ai.response.model"] == "model-a-2026"
+    assert model["gen_ai.usage.output_tokens"] == 9
 
 
 class RedactionBroke(Exception):
@@ -169,6 +171,30 @@ def test_a_failed_redaction_drops_the_text_marks_the_span_and_logs_no_text(
         assert what_happened in line
         assert MARKER not in line and "could not redact" not in line
         assert record.exc_info is None
+
+
+class UnreadableMessage(Exception):
+    def __str__(self) -> str:
+        raise ValueError("the message cannot be read")
+
+
+@pytest.mark.parametrize("capture_content", [False, True])
+def test_an_exception_whose_message_cannot_be_read_still_reaches_the_caller(
+    capture_content: bool,
+) -> None:
+    recording = recording_with(capture_content=capture_content, redact=masked)
+    raised = UnreadableMessage()
+    with (
+        pytest.raises(UnreadableMessage) as caught,
+        recording.observability.tool_call("lookup"),
+    ):
+        raise raised
+    assert caught.value is raised
+    lookup = recording.span("execute_tool lookup")
+    assert lookup.attributes["error.type"] == "UnreadableMessage"
+    assert lookup.events == ()
+    dropped = lookup.attributes.get("llm_observability.content_dropped")
+    assert dropped is (True if capture_content else None)
 
 
 def test_no_span_holds_the_store_key() -> None:
