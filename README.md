@@ -13,8 +13,7 @@ needs no account with its maker.
 
 The project is a template: a small working project to start from. It builds little,
 puts each part that differs between uses behind a swap point, and lists what it leaves
-out and where each would attach. It is not built yet. `docs/SPEC.md` says how it works,
-and `docs/work/build-llm-observability.md` is the plan it is built from.
+out and where each would attach. `docs/SPEC.md` says how it works.
 
 ## What the library does
 
@@ -35,6 +34,78 @@ Recording never changes the application's answer.
 
 The example is a support assistant for a made-up shop. Its demo runs a few requests, so
 that there are traces to read in Phoenix.
+
+## Run the demo
+
+You need Docker and [uv](https://docs.astral.sh/uv/).
+
+```sh
+docker compose up -d      # Phoenix at http://localhost:6006, with no sign-in
+uv sync
+uv run python -m support_assistant.run_demo
+```
+
+The demo prints four answers and their trace ids. Open http://localhost:6006, pick the
+project `support-assistant` and read the traces:
+
+| Request | What it shows in Phoenix |
+|---|---|
+| A question about an order | A trace with a retrieval, a tool call and a model call |
+| The same for the order with the slow lookup | A tool span that takes most of the trace's time |
+| A question about an order that does not exist | A failed tool span, and an answer all the same |
+| A refund over the limit, approved by staff, then rated "poor" by the customer | A wait span, the steps after it in the same trace, and the feedback on the request's span |
+
+The demo needs no settings. It uses a scripted model, and records prompts and replies
+because every text in it is made up. To call a real model, copy `.env.example` to `.env`
+and set `SUPPORT_MODEL_BASE_URL` and `SUPPORT_MODEL_NAME`, with `SUPPORT_MODEL_API_KEY`
+if the endpoint needs one.
+
+Traces are kept in a Docker volume and survive a restart. `docker compose down -v`
+stops Phoenix and deletes them.
+
+## Use the library
+
+Create one `Observability` object when the application starts, and wrap each step:
+
+```python
+import os
+
+from llm_observability.create_observability import create_observability
+from llm_observability.observability_settings import load_settings_from_environment
+
+observability = create_observability(
+    load_settings_from_environment(os.environ), redact=my_redaction_function
+)
+
+with observability.request("support_question", attributes={"customer.id": "c-42"}):
+    with observability.retrieval("find_policy"):
+        policy = find_policy(question)
+    with observability.model_call(provider="openai", model="gpt-4o-mini") as call:
+        call.record_prompt(messages)
+        reply = client.complete(messages)
+        call.record_reply(
+            reply.text,
+            model=reply.model,
+            input_tokens=reply.input_tokens,
+            output_tokens=reply.output_tokens,
+        )
+```
+
+`support_assistant/answer_support_question.py` shows every helper, the wait on a person
+and feedback. The settings are in `.env.example`:
+
+| Variable | What it sets |
+|---|---|
+| `LLM_OBS_PROJECT` | The Phoenix project the traces go to; required |
+| `LLM_OBS_STORE_URL` | Where Phoenix is; `http://localhost:6006` when empty |
+| `LLM_OBS_STORE_API_KEY` | Phoenix's key, sent as a bearer key |
+| `LLM_OBS_CAPTURE_CONTENT` | Only `true` records prompts, replies and exception text |
+
+Put ids, names and numbers in a request's attributes, never a user's text: attributes
+are recorded as given, with no redaction.
+
+The local stack has sign-in off. A deployed Phoenix keeps sign-in on, and its key goes
+in `LLM_OBS_STORE_API_KEY`.
 
 ## Swap points
 

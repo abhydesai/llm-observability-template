@@ -7,7 +7,8 @@ What the library relies on in Phoenix, the trace store. Everything here is used 
 
 Each point was checked on Dec 18 2026 against a running
 `arizephoenix/phoenix:version-23.0.0`, by sending it spans and feedback and reading
-back what it stored.
+back what it stored. The run by hand of the same day repeated the demo's checks against
+`version-23.1.0`, the release `compose.yaml` pins, and added the last three rows.
 
 | What the library relies on | What Phoenix did |
 |---|---|
@@ -27,6 +28,9 @@ back what it stored.
 | Sign-in | On by default; a call with no key gets 401 |
 | A key sent as `Authorization: Bearer` | Accepted for spans and for feedback |
 | Sign-in turned off with `PHOENIX_ENABLE_AUTH=false` | Spans and feedback are accepted with no key, and the web screen opens with no sign-in |
+| Feedback with only a correction, sent with no `result` | Accepted |
+| The assistant turned off with `PHOENIX_DISABLE_AGENT_ASSISTANT=true` | The screen's "Ask PXI" button is gone. The "Chat" page stays; it sends messages only through model providers someone has configured in Phoenix, and none is |
+| A model call with capture off | No prompt or reply is stored. Phoenix adds `output.value` holding only the model's name |
 
 ## What `phoenix_store.py` does with it
 
@@ -70,8 +74,9 @@ back what it stored.
   (`PHOENIX_ALLOW_EXTERNAL_RESOURCES=false`).
 
 Phoenix 23 starts an assistant of its own, with web access, and fetches web fonts and
-model prices from the public internet. Its configuration file in release 23.0.0 names
-the two settings above for turning these off, and Phoenix started with both set. The
+model prices from the public internet. Its configuration file in releases 23.0.0 and
+23.1.0 names the two settings above for turning these off, and Phoenix started with
+both set. The
 run by hand checks that the assistant is gone from the screen. A deployed Phoenix sets
 the same two.
 

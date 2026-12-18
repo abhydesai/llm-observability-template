@@ -1,0 +1,19 @@
+# Phoenix, the trace store, on the developer's machine: `docker compose up -d`, then
+# open http://localhost:6006. What each setting is for is in docs/spec/phoenix.md.
+services:
+  phoenix:
+    image: arizephoenix/phoenix:version-23.1.0
+    ports:
+      - "127.0.0.1:6006:6006"
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      # Sign-in off for the local stack only; a deployed Phoenix keeps it on.
+      PHOENIX_ENABLE_AUTH: "false"
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      PHOENIX_DISABLE_AGENT_ASSISTANT: "true"
+      PHOENIX_ALLOW_EXTERNAL_RESOURCES: "false"
+    volumes:
+      - phoenix-data:/mnt/data
+
+volumes:
+  phoenix-data:

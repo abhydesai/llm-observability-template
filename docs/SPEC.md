@@ -66,9 +66,9 @@ Update this section in the change that builds a part.
   capture setting and the redaction function. `phoenix_store.py`: the exporter, the
   project, the span kinds and the feedback call. Feedback against a request. The
   example: the shop data, the scripted and HTTP models, the assistant's flow and the
-  demo.
-- Not built yet: the local stack. The build plan is
-  `docs/work/build-llm-observability.md`.
+  demo. The local stack.
+- Not checked yet: one request against a real model endpoint, the sixth point of the
+  run by hand. The build plan is `docs/work/build-llm-observability.md`.
 
 ## How it works
 

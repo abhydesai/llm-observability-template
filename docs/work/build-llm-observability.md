@@ -109,6 +109,10 @@ None.
 
 ## Notes for the next session
 
+The run by hand of Dec 18 2026, against Phoenix 23.1.0, passed points 1 to 5; the pull
+request of step 4.3 says what was compared. Point 6, one request against a real model
+endpoint, is still to do and needs a model endpoint's key.
+
 `docs/spec/phoenix.md` holds what a running Phoenix showed.
 
 The run by hand in step 4.3 checks that Phoenix takes an annotation with no `result`,
