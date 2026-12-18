@@ -11,7 +11,7 @@ from opentelemetry.trace import Span, Status, StatusCode
 
 from llm_observability import span_attribute_names as names
 from llm_observability.capture_content import ContentCapture, Redactor
-from llm_observability.feedback import RequestRef
+from llm_observability.feedback import Feedback, RequestRef, record_feedback
 from llm_observability.observability_settings import ObservabilitySettings
 from llm_observability.store import Store
 from llm_observability.trace_headers import current_trace_headers, read_incoming_context
@@ -136,6 +136,7 @@ class Observability:
         self.tracer_provider = tracer_provider
         self._store = store
         self._capture = ContentCapture(settings.capture_content, redact)
+        self._redact = redact
         self._clock_unix_nano = clock_unix_nano
         self._tracer = tracer_provider.get_tracer("llm_observability")
 
@@ -203,6 +204,18 @@ class Observability:
         """
         attributes = self._attributes_for(names.WAIT_STEP, {})
         return finish_wait(pending, self._tracer, attributes, self._clock_unix_nano)
+
+    def record_feedback(self, request: RequestRef | None, feedback: Feedback) -> bool:
+        """Records what a person said about one answer; true only if the store took it.
+
+        The correction and the note are redacted whatever the capture setting is.
+        """
+        return record_feedback(
+            request,
+            feedback,
+            write=self._store.feedback_store.write_feedback,
+            redact=self._redact,
+        )
 
     def outgoing_headers(self) -> dict[str, str]:
         """Returns the headers to send to another service, naming the current span."""

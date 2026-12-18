@@ -111,8 +111,8 @@ None.
 
 `docs/spec/phoenix.md` holds what a running Phoenix showed.
 
-`phoenix_store.py` holds `PhoenixFeedbackStore` with a `write_feedback` that raises
-until step 3.2 builds it.
+The run by hand in step 4.3 checks that Phoenix takes an annotation whose `result`
+holds only a label, since feedback with only a correction sends an empty `result`.
 
 Once the community files are on `main`, two settings are Abhy's, each asked before it
 is changed: turn on private vulnerability reporting

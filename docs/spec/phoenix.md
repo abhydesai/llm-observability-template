@@ -49,8 +49,8 @@ back what it stored.
   set to `human_feedback`, `annotator_kind` set to `HUMAN`, `result.label` for the
   rating, `result.explanation` for the note, `metadata.correction` for the
   correction, and no `result.score`.
-- **A span not stored yet:** a 404 is tried again a set number of times with a short
-  pause, then given up.
+- **A span not stored yet:** a 404 is tried again, five tries in all with one second
+  between them, then given up. The caller of `record_feedback` waits for these tries.
 
 ## The local stack
 
