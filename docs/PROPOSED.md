@@ -22,13 +22,3 @@ fix or a change that someone raised and that may or may not be done.
 ```
 
 ## List
-
-### 2026-12-18: turn on private vulnerability reporting, and check the community standards page
-
-- Why: `SECURITY.md` and the issue forms send reporters to GitHub's private
-  vulnerability reporting, which is off until the repo's owner turns it on with
-  `gh api -X PUT "repos/{owner}/{repo}/private-vulnerability-reporting"` (read back
-  with `gh api`, which should print `"enabled": true`). The repo's "Insights",
-  "Community standards" page should then tick each community file. GitHub notifies the
-  owner of a report only when they watch the repo with "All activity", or "Custom"
-  with "Security alerts".
