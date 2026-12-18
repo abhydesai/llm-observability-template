@@ -77,8 +77,8 @@ class HttpChatModel:
         """Posts the prompt and reads the reply. An error status raises.
 
         The body is read as the OpenAI format gives it: a reply with no choices or no
-        text, as a refusal may have, raises, and a count that is missing or not a whole number is left out. Other bodies are
-        not meant to be covered.
+        text, as a refusal may have, raises, and a count that is missing or not a whole
+        number is left out. Other bodies are not meant to be covered.
         """
         body = {"model": self.model, "messages": list(messages)}
         response = self._client.post(self._url, json=body, headers=self._headers)

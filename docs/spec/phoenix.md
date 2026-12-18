@@ -76,9 +76,8 @@ back what it stored. The run by hand of the same day repeated the demo's checks 
 Phoenix 23 starts an assistant of its own, with web access, and fetches web fonts and
 model prices from the public internet. Its configuration file in releases 23.0.0 and
 23.1.0 names the two settings above for turning these off, and Phoenix started with
-both set. The
-run by hand checks that the assistant is gone from the screen. A deployed Phoenix sets
-the same two.
+both set. The run by hand of Dec 18 2026 found the assistant gone from the screen. A
+deployed Phoenix sets the same two.
 
 ## Checking a new release
 
