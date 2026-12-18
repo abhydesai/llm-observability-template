@@ -88,17 +88,20 @@ deployed Phoenix sets the same two.
    and its requests to the public internet.
 2. Start the stack with no `.env` file, and open Phoenix's screen with no sign-in.
    Check that the screen shows no assistant.
-3. Run the demo on the scripted model. In Phoenix, check each row of the table above
-   and each row of the demo's table in `docs/spec/interfaces.md`: the four traces
+3. Run the demo on the scripted model. In Phoenix, check each row of the demo's table
+   in `docs/spec/interfaces.md`: the four traces
    under the project, the span kinds, the token counts, the failed tool span, the wait
    span and what follows it, the prompt and reply with the email address masked, and
    the "poor" feedback.
 4. Run the demo with capture off, and check that no prompt, reply or exception message
    is in Phoenix.
-5. Stop Phoenix and run the demo: it prints four answers and no error reaches the
-   caller.
-6. Run one request against a real model endpoint, with a cheap small model, and
+5. Run one request against a real model endpoint, with a cheap small model, and
    compare the token counts in Phoenix with the endpoint's reply.
+6. Stop Phoenix and run the demo: it prints four answers and no error reaches the
+   caller.
+
+The rows of the table above that the demo does not reach, such as sign-in and feedback
+with only a correction, are checked with requests of their own.
 
 Fix a difference only in `span_attribute_names.py` or `phoenix_store.py`. Update the
 table above in the same change.
