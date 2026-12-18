@@ -65,8 +65,9 @@ Update this section in the change that builds a part.
   a person. The token counts, and the prompt, reply and exception text through the
   capture setting and the redaction function. `phoenix_store.py`: the exporter, the
   project, the span kinds and the feedback call. Feedback against a request. The
-  example's shop data, the scripted model and the assistant's flow.
-- Not built yet: the HTTP model, the demo and the local stack. The build plan is
+  example: the shop data, the scripted and HTTP models, the assistant's flow and the
+  demo.
+- Not built yet: the local stack. The build plan is
   `docs/work/build-llm-observability.md`.
 
 ## How it works
