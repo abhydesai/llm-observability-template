@@ -208,8 +208,11 @@ class Observability:
     def record_feedback(self, request: RequestRef | None, feedback: Feedback) -> bool:
         """Records what a person said about one answer; true only if the store took it.
 
-        The correction and the note are redacted whatever the capture setting is.
+        The correction and the note are redacted whatever the capture setting is. The
+        finished spans are sent first, so the store has the request's span before the
+        feedback names it.
         """
+        self.flush()
         return record_feedback(
             request,
             feedback,

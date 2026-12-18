@@ -222,3 +222,20 @@ def test_after_the_last_try_a_span_not_stored_gives_false() -> None:
     assert store_tried(phoenix, pauses) is False
     assert len(phoenix.sent) == FEEDBACK_TRIES
     assert len(pauses) == FEEDBACK_TRIES - 1
+
+
+def test_feedback_right_after_a_request_finds_its_span_already_sent() -> None:
+    exported_span_ids: list[list[str]] = []
+
+    class FeedbackAfterTheSpan:
+        def write_feedback(self, request: RequestRef, feedback: Feedback) -> None:
+            spans = recording.exporter.get_finished_spans()
+            exported_span_ids.append([format(s.context.span_id, "016x") for s in spans])
+
+    recording = start_recording(feedback_store=FeedbackAfterTheSpan())
+    with recording.observability.request("ask") as handle:
+        pass
+    assert recording.observability.record_feedback(handle.request_ref, Feedback("poor"))
+    assert handle.request_ref is not None
+    assert exported_span_ids == [[handle.request_ref.span_id]]
+    recording.observability.shutdown()
