@@ -42,13 +42,14 @@ You need Docker, curl and [uv](https://docs.astral.sh/uv/).
 ```sh
 docker compose up -d      # Phoenix at http://localhost:6006, with no sign-in
 uv sync
-until curl -sf http://localhost:6006/healthz > /dev/null; do sleep 1; done
+curl -sf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors localhost:6006/healthz
 uv run python -m support_assistant.run_demo
 ```
 
-The `until` line waits for Phoenix to answer, since `docker compose up -d` returns
-before Phoenix is ready. The demo prints four answers and their trace ids. Open
-http://localhost:6006, pick the project `support-assistant` and read the traces:
+The `curl` line waits up to a minute for Phoenix to answer, since `docker compose up -d`
+returns before Phoenix is ready. If it gives up, `docker compose logs phoenix` says why.
+The demo prints four answers and their trace ids. Open http://localhost:6006, pick the
+project `support-assistant` and read the traces:
 
 | Request | What it shows in Phoenix |
 |---|---|
