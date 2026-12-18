@@ -31,7 +31,7 @@ back what it stored. The run by hand of the same day repeated the demo's checks 
 | Feedback with only a correction, sent with no `result` | Accepted |
 | The assistant turned off with `PHOENIX_DISABLE_AGENT_ASSISTANT=true` | The screen's "Ask PXI" button is gone. The "Chat" page stays; it sends messages only through model providers someone has configured in Phoenix, and none is |
 | A model call with capture off | No prompt or reply is stored. Phoenix adds `output.value` holding only the model's name |
-| A model call to a real endpoint (`mistralai/mistral-5-nano` through OpenRouter) | The prompt, completion and total token counts are the endpoint's `usage`, 106, 187 and 293. The completion count includes the model's reasoning tokens, as the endpoint gives it |
+| A model call to a real endpoint (`mistralai/mistral-5-nano` through OpenRouter) | The prompt, completion and total token counts are the endpoint's `usage`, 106, 187 and 293. The completion count includes the model's 155 reasoning tokens, as the endpoint gives it |
 
 ## What `phoenix_store.py` does with it
 
@@ -89,7 +89,10 @@ deployed Phoenix sets the same two.
 2. Start the stack with no `.env` file, and open Phoenix's screen with no sign-in.
    Check that the screen shows no assistant.
 3. Run the demo on the scripted model. In Phoenix, check each row of the table above
-   and each row of the demo's table in `docs/spec/interfaces.md`.
+   and each row of the demo's table in `docs/spec/interfaces.md`: the four traces
+   under the project, the span kinds, the token counts, the failed tool span, the wait
+   span and what follows it, the prompt and reply with the email address masked, and
+   the "poor" feedback.
 4. Run the demo with capture off, and check that no prompt, reply or exception message
    is in Phoenix.
 5. Stop Phoenix and run the demo: it prints four answers and no error reaches the
