@@ -57,7 +57,7 @@ lines, with lock files not counted.
 
 **Stage 2: model calls and text**
 
-- [ ] 2.1 The token counts in `record_reply`, `capture_content.py`, `record_prompt`,
+- [x] 2.1 The token counts in `record_reply`, `capture_content.py`, `record_prompt`,
       the reply's text, and exception text on a failed span. Rules 9, 10, 11, 12
       and 15.
 
