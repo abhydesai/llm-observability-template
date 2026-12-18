@@ -10,11 +10,13 @@ from llm_observability.observe_steps import ChatMessage, Observability
 from llm_observability.wait_on_person import PendingWait
 from support_assistant.chat_models import ChatModel
 from support_assistant.shop_data import (
+    ORDER_ID_FORMAT,
     REFUND_LIMIT,
     Order,
     OrderNotFound,
     find_policy,
     look_up_order,
+    words,
 )
 
 INSTRUCTIONS = (
@@ -56,9 +58,12 @@ def answer_support_question(
 
     `sleep` is the order system's delay; a test passes its own.
     """
-    with observability.request(
-        "support_question", attributes={"shop.order_id": order_id}
-    ) as request:
+    # Caller attributes skip redaction, so a field the customer typed goes on the
+    # span only when it has the shape of an order id.
+    attributes = (
+        {"shop.order_id": order_id} if ORDER_ID_FORMAT.fullmatch(order_id) else {}
+    )
+    with observability.request("support_question", attributes=attributes) as request:
         with observability.retrieval("find_policy"):
             policy = find_policy(question)
         order = order_or_none(order_id, observability, sleep)
@@ -118,10 +123,10 @@ def order_or_none(
 def refund_asked(question: str, order: Order | None) -> Decimal | None:
     """The order's total when the question asks for a refund of a found order.
 
-    A plain search for the word "refund", enough for the example; it does not read
-    what the customer meant.
+    A search for the word "refund", enough for the example; it does not read what the
+    customer meant.
     """
-    if order is None or "refund" not in question.lower():
+    if order is None or "refund" not in words(question):
         return None
     return order.total
 

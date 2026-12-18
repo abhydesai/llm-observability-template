@@ -73,7 +73,7 @@ lines, with lock files not counted.
 
 - [x] 4.1 `shop_data.py`, the scripted model and `answer_support_question.py` with
       `resume_after_approval`. Rules 16 and 27.
-- [ ] 4.2 The HTTP model, against a mock transport: the reply's text, model name and
+- [x] 4.2 The HTTP model, against a mock transport: the reply's text, model name and
       usage are read; a reply with no usage gives no counts; an error
       status raises and marks the model span failed. `run_demo.py`. Rule 26, and
       rule 15 for the model endpoint's key (2.1 tested the store's key).

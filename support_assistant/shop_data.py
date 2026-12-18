@@ -47,6 +47,10 @@ ORDERS = {
 }
 
 
+# What the shop's order ids look like, as in A-1001.
+ORDER_ID_FORMAT = re.compile(r"[A-Z]-[0-9]{4}")
+
+
 class OrderNotFound(LookupError):
     """No order has the id asked for."""
 

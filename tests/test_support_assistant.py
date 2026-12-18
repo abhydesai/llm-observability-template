@@ -180,3 +180,19 @@ def test_the_prompt_holds_the_order_and_the_policy_note() -> None:
     assert "Refunds:" in system["content"]
     assert f"total {Decimal('24.50')}" in user["content"]
     recording.observability.shutdown()
+
+
+def test_only_the_word_refund_asks_for_a_refund(recording: Recording) -> None:
+    answer, model = ask(recording.observability, "Is this refundable?", OVER_THE_LIMIT)
+    assert answer.pending_refund is None
+    assert "refund of" not in model.prompts[0][1]["content"]
+
+
+def test_an_order_field_that_is_not_an_order_id_is_kept_off_the_span(
+    recording: Recording,
+) -> None:
+    ask(recording.observability, "Where is my order?", "jane@example.com")
+    ask(recording.observability, "Where is my order?", "A-9999")
+    first, second = [s for s in recording.spans() if s.name == "support_question"]
+    assert "shop.order_id" not in (first.attributes or {})
+    assert (second.attributes or {})["shop.order_id"] == "A-9999"

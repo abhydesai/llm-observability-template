@@ -287,10 +287,15 @@ def run_demo() -> None                         # uv run python -m support_assist
   `usage.completion_tokens`.
 - The demo uses the HTTP model when `SUPPORT_MODEL_BASE_URL` and `SUPPORT_MODEL_NAME`
   are set in `.env`, with `SUPPORT_MODEL_API_KEY` if the endpoint needs one, and the
-  scripted model otherwise. It does not send the trace header to the model endpoint,
-  which may belong to someone else.
-- The demo turns capture on, because every text in it is made up, and passes
-  `mask_email_addresses` as the redaction function. That function shows where
+  scripted model otherwise. `SUPPORT_MODEL_BASE_URL` is the address before
+  `/v1/chat/completions`, as in `https://api.openai.com`. It does not send the trace
+  header to the model endpoint, which may belong to someone else.
+- The demo reads `.env` from the current folder when there is one; a variable set in
+  the shell wins over the file. Its project is `support-assistant` when
+  `LLM_OBS_PROJECT` is empty.
+- The demo turns capture on when `LLM_OBS_CAPTURE_CONTENT` is empty, because every text
+  in it is made up; `false` turns it off. It passes `mask_email_addresses` as the
+  redaction function. That function shows where
   redaction goes. It does not detect personal data.
 - The demo runs four requests and prints each trace id:
 
