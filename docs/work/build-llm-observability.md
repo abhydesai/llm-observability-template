@@ -50,7 +50,7 @@ lines, with lock files not counted.
       type, the tracer provider, and the helpers for a request, a retrieval, a tool
       call and a model call without its text or tokens. Tests use a `Store`
       made of the in-memory exporter. Rules 1, 8, 13, 14, 18 and 19.
-- [ ] 1.2 `trace_headers.py`: reading an incoming header in `request`, and
+- [x] 1.2 `trace_headers.py`: reading an incoming header in `request`, and
       `outgoing_headers`. Rules 2, 3 and 4.
 - [ ] 1.3 `wait_on_person.py`: `begin_wait` and `finish_wait`, with the clock passed in
       by the test. Rules 5, 6 and 7.
@@ -112,7 +112,7 @@ None.
 
 Until step 3.1 builds `phoenix_store.py`, `create_observability` takes `store` as a
 required argument; 3.1 gives it its default. The `clock_unix_nano` argument comes with
-step 1.3, and `incoming_headers` with step 1.2.
+step 1.3.
 
 Once the community files are on `main`, two settings are Abhy's, each asked before it
 is changed: turn on private vulnerability reporting

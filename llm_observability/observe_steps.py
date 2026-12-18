@@ -3,6 +3,7 @@
 from collections.abc import Callable, Generator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 
+from opentelemetry.context import Context
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.trace import Span, Status, StatusCode
 
@@ -10,6 +11,7 @@ from llm_observability import span_attribute_names as names
 from llm_observability.feedback import RequestRef
 from llm_observability.observability_settings import ObservabilitySettings
 from llm_observability.store import Store
+from llm_observability.trace_headers import current_trace_headers, read_incoming_context
 
 AttributeValue = str | bool | int | float
 Redactor = Callable[[str], str]
@@ -67,11 +69,26 @@ class Observability:
         self._tracer = tracer_provider.get_tracer("llm_observability")
 
     def request(
-        self, name: str, *, attributes: Mapping[str, AttributeValue] | None = None
+        self,
+        name: str,
+        *,
+        incoming_headers: Mapping[str, str] | None = None,
+        attributes: Mapping[str, AttributeValue] | None = None,
     ) -> AbstractContextManager[RequestHandle]:
-        """Records a request, the first step of a trace, with the caller's attributes."""
+        """Records a request, with the caller's attributes.
+
+        A valid `traceparent` in `incoming_headers` continues that trace under that
+        parent. Without one the request starts a new trace, also when it is opened
+        inside a span of other code. Pass only headers from the team's own services,
+        since a caller can otherwise choose the trace it joins.
+        """
         return self._step(
-            names.REQUEST_STEP, name, {}, RequestHandle, caller_attributes=attributes
+            names.REQUEST_STEP,
+            name,
+            {},
+            RequestHandle,
+            caller_attributes=attributes,
+            parent=read_incoming_context(incoming_headers),
         )
 
     def model_call(
@@ -101,6 +118,10 @@ class Observability:
             names.TOOL_CALL_STEP, f"execute_tool {tool_name}", attributes, StepHandle
         )
 
+    def outgoing_headers(self) -> dict[str, str]:
+        """Returns the headers to send to another service, naming the current span."""
+        return current_trace_headers()
+
     def flush(self) -> None:
         """Sends the finished spans to the store now."""
         self.tracer_provider.force_flush()
@@ -117,8 +138,10 @@ class Observability:
         library_attributes: dict[str, AttributeValue],
         handle_type: type[H],
         caller_attributes: Mapping[str, AttributeValue] | None = None,
+        parent: Context | None = None,
     ) -> Generator[H]:
-        """Opens a span under the current one; an exception marks it failed and goes on.
+        """Opens a span under `parent`, or else the current span; an exception marks it
+        failed and goes on.
 
         OpenTelemetry's own exception recording is off, because it writes the message.
         A cancellation or an interrupt (not an `Exception`) leaves without failing the
@@ -133,6 +156,7 @@ class Observability:
         }
         with self._tracer.start_as_current_span(
             span_name,
+            context=parent,
             attributes=all_attributes,
             record_exception=False,
             set_status_on_exception=False,
