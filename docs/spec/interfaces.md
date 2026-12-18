@@ -165,6 +165,8 @@ def phoenix_store(settings: ObservabilitySettings, *,
   can carry customer data to another service.
 - Header names are matched in any letter case. A missing or malformed header starts a
   new trace and raises nothing.
+- A request with no valid incoming header starts a new trace, also when it is opened
+  inside a span of other code.
 - Incoming headers are trusted. An application passes only headers from its own
   services, since a caller can otherwise choose the trace it joins.
 

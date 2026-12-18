@@ -11,6 +11,7 @@ from llm_observability import span_attribute_names as names
 from llm_observability.feedback import RequestRef
 from llm_observability.observability_settings import ObservabilitySettings
 from llm_observability.store import Store
+from llm_observability.trace_headers import current_trace_headers, read_incoming_context
 
 AttributeValue = str | bool | int | float
 Redactor = Callable[[str], str]
@@ -68,11 +69,18 @@ class Observability:
         self._tracer = tracer_provider.get_tracer("llm_observability")
 
     def request(
-        self, name: str, *, attributes: Mapping[str, AttributeValue] | None = None
+        self,
+        name: str,
+        *,
+        incoming_headers: Mapping[str, str] | None = None,
+        attributes: Mapping[str, AttributeValue] | None = None,
     ) -> AbstractContextManager[RequestHandle]:
-        """Records a request, the first step of a new trace, with the caller's attributes.
+        """Records a request, with the caller's attributes.
 
-        A request opened inside a span of other code still starts its own trace.
+        A valid `traceparent` in `incoming_headers` continues that trace under that
+        parent. Without one the request starts a new trace, also when it is opened
+        inside a span of other code. Pass only headers from the team's own services,
+        since a caller can otherwise choose the trace it joins.
         """
         return self._step(
             names.REQUEST_STEP,
@@ -80,7 +88,7 @@ class Observability:
             {},
             RequestHandle,
             caller_attributes=attributes,
-            parent=Context(),
+            parent=read_incoming_context(incoming_headers),
         )
 
     def model_call(
@@ -109,6 +117,10 @@ class Observability:
         return self._step(
             names.TOOL_CALL_STEP, f"execute_tool {tool_name}", attributes, StepHandle
         )
+
+    def outgoing_headers(self) -> dict[str, str]:
+        """Returns the headers to send to another service, naming the current span."""
+        return current_trace_headers()
 
     def flush(self) -> None:
         """Sends the finished spans to the store now."""
