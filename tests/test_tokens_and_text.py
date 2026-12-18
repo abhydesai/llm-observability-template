@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections.abc import Iterator
 from typing import cast
 
 import pytest
@@ -19,13 +20,28 @@ class OrderNotFound(Exception):
     pass
 
 
-def recording_with(capture_content: bool, redact: Redactor) -> Recording:
-    settings = ObservabilitySettings(
-        project_name="the-project",
-        store_api_key=STORE_KEY,
-        capture_content=capture_content,
-    )
-    return start_recording(settings=settings, redact=redact)
+class RecordingFactory:
+    """Makes recordings with the store key set, and shuts each down after the test."""
+
+    def __init__(self) -> None:
+        self.made: list[Recording] = []
+
+    def __call__(self, *, capture_content: bool, redact: Redactor) -> Recording:
+        settings = ObservabilitySettings(
+            project_name="the-project",
+            store_api_key=STORE_KEY,
+            capture_content=capture_content,
+        )
+        self.made.append(start_recording(settings=settings, redact=redact))
+        return self.made[-1]
+
+
+@pytest.fixture
+def recording_with() -> Iterator[RecordingFactory]:
+    factory = RecordingFactory()
+    yield factory
+    for recording in factory.made:
+        recording.observability.shutdown()
 
 
 def run_a_request_with_text(recording: Recording) -> None:
@@ -61,7 +77,9 @@ def masked(text: str) -> str:
     return text.replace(MARKER, "[email]")
 
 
-def test_token_counts_and_the_model_name_are_recorded_as_given_with_capture_off() -> None:
+def test_token_counts_and_the_model_name_are_recorded_as_given_with_capture_off(
+    recording_with: RecordingFactory,
+) -> None:
     recording = recording_with(capture_content=False, redact=masked)
     run_a_request_with_text(recording)
     model = recording.span("chat model-a").attributes
@@ -83,7 +101,9 @@ def test_a_missing_count_or_model_name_is_absent_and_not_zero(
     assert "gen_ai.response.model" not in model
 
 
-def test_with_capture_off_no_prompt_reply_or_exception_text_reaches_any_span() -> None:
+def test_with_capture_off_no_prompt_reply_or_exception_text_reaches_any_span(
+    recording_with: RecordingFactory,
+) -> None:
     redacted: list[str] = []
 
     def redact(text: str) -> str:
@@ -100,7 +120,9 @@ def test_with_capture_off_no_prompt_reply_or_exception_text_reaches_any_span() -
     assert redacted == []
 
 
-def test_with_capture_on_the_recorded_text_is_the_redaction_output() -> None:
+def test_with_capture_on_the_recorded_text_is_the_redaction_output(
+    recording_with: RecordingFactory,
+) -> None:
     recording = recording_with(capture_content=True, redact=masked)
     run_a_request_with_text(recording)
     for span in recording.spans():
@@ -149,7 +171,10 @@ def return_no_string(text: str) -> str:
     [(raise_with_the_text, "raised RedactionBroke"), (return_no_string, "NoneType")],
 )
 def test_a_failed_redaction_drops_the_text_marks_the_span_and_logs_no_text(
-    redact: Redactor, what_happened: str, caplog: pytest.LogCaptureFixture
+    redact: Redactor,
+    what_happened: str,
+    caplog: pytest.LogCaptureFixture,
+    recording_with: RecordingFactory,
 ) -> None:
     recording = recording_with(capture_content=True, redact=redact)
     with caplog.at_level(logging.WARNING, logger="llm_observability"):
@@ -173,6 +198,21 @@ def test_a_failed_redaction_drops_the_text_marks_the_span_and_logs_no_text(
         assert record.exc_info is None
 
 
+def test_a_prompt_whose_later_message_fails_redaction_is_left_out_whole(
+    recording_with: RecordingFactory,
+) -> None:
+    def fail_on_the_customer(text: str) -> str:
+        if MARKER in text:
+            raise RedactionBroke("no")
+        return text
+
+    recording = recording_with(capture_content=True, redact=fail_on_the_customer)
+    run_a_request_with_text(recording)
+    model = recording.span("chat model-a").attributes
+    assert "gen_ai.input.messages" not in model
+    assert model["llm_observability.content_dropped"] is True
+
+
 class UnreadableMessage(Exception):
     def __str__(self) -> str:
         raise ValueError("the message cannot be read")
@@ -180,7 +220,7 @@ class UnreadableMessage(Exception):
 
 @pytest.mark.parametrize("capture_content", [False, True])
 def test_an_exception_whose_message_cannot_be_read_still_reaches_the_caller(
-    capture_content: bool,
+    capture_content: bool, recording_with: RecordingFactory
 ) -> None:
     recording = recording_with(capture_content=capture_content, redact=masked)
     raised = UnreadableMessage()
@@ -197,7 +237,7 @@ def test_an_exception_whose_message_cannot_be_read_still_reaches_the_caller(
     assert dropped is (True if capture_content else None)
 
 
-def test_no_span_holds_the_store_key() -> None:
+def test_no_span_holds_the_store_key(recording_with: RecordingFactory) -> None:
     recording = recording_with(capture_content=True, redact=masked)
     run_a_request_with_text(recording)
     with recording.observability.request("second"):
