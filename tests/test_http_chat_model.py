@@ -77,13 +77,24 @@ def test_a_reply_with_no_choices_raises() -> None:
         model_on(EndpointStandIn(body={"choices": []})).complete([])
 
 
-def test_a_reply_with_no_text_raises_and_marks_the_model_span_failed(
-    recording: Recording,
+@pytest.mark.parametrize(
+    ("message", "answer"),
+    [
+        (
+            {"content": None, "refusal": "I can't help with that."},
+            "I can't help with that.",
+        ),
+        ({"content": None}, ""),
+    ],
+)
+def test_a_reply_with_no_text_keeps_its_token_counts(
+    recording: Recording, message: dict, answer: str
 ) -> None:
-    refusal = {"choices": [{"message": {"role": "assistant", "content": None}}]}
-    with pytest.raises(TypeError, match="no text"):
-        ask(recording, model_on(EndpointStandIn(body=refusal)))
-    assert recording.span("chat small-model").status.is_ok is False
+    body = {**REPLY, "choices": [{"message": {"role": "assistant", **message}}]}
+    assert ask(recording, model_on(EndpointStandIn(body=body))) == answer
+    attributes = recording.span("chat small-model").attributes or {}
+    assert attributes["gen_ai.usage.input_tokens"] == 51
+    assert attributes["gen_ai.usage.output_tokens"] == 7
 
 
 def test_an_error_status_raises_and_marks_the_model_span_failed(

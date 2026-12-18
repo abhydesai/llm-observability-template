@@ -91,8 +91,8 @@ with observability.request("support_question", attributes={"customer.id": "c-42"
         )
 ```
 
-`support_assistant/answer_support_question.py` shows every helper, the wait on a person
-and feedback. The settings are in `.env.example`:
+`support_assistant/answer_support_question.py` shows every helper and the wait on a
+person, and `support_assistant/run_demo.py` records feedback. The settings are in `.env.example`:
 
 | Variable | What it sets |
 |---|---|
