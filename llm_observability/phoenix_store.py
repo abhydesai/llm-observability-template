@@ -67,7 +67,8 @@ class PhoenixFeedbackStore:
         self._headers = {}
         if settings.store_api_key:
             self._headers["Authorization"] = f"Bearer {settings.store_api_key}"
-        self._transport = transport
+        # One client for the store's life: closing a client also closes its transport.
+        self._client = httpx.Client(transport=transport, timeout=FEEDBACK_TIMEOUT_SECONDS)
         self._sleep = sleep
 
     def write_feedback(self, request: RequestRef, feedback: Feedback) -> None:
@@ -77,18 +78,15 @@ class PhoenixFeedbackStore:
         half a minute in all.
         """
         body = {"data": [annotation(request, feedback)]}
-        with httpx.Client(
-            transport=self._transport, timeout=FEEDBACK_TIMEOUT_SECONDS
-        ) as client:
-            for attempt in range(FEEDBACK_TRIES):
-                if attempt:
-                    self._sleep(PAUSE_BETWEEN_TRIES_SECONDS)
-                response = client.post(
-                    self._url, params={"sync": "true"}, json=body, headers=self._headers
-                )
-                if response.status_code != httpx.codes.NOT_FOUND:
-                    response.raise_for_status()
-                    return
+        for attempt in range(FEEDBACK_TRIES):
+            if attempt:
+                self._sleep(PAUSE_BETWEEN_TRIES_SECONDS)
+            response = self._client.post(
+                self._url, params={"sync": "true"}, json=body, headers=self._headers
+            )
+            if response.status_code != httpx.codes.NOT_FOUND:
+                response.raise_for_status()
+                return
         raise SpanNotStoredYet(f"no span after {FEEDBACK_TRIES} tries")
 
 

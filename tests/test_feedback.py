@@ -239,3 +239,36 @@ def test_feedback_right_after_a_request_finds_its_span_already_sent() -> None:
     assert handle.request_ref is not None
     assert exported_span_ids == [[handle.request_ref.span_id]]
     recording.observability.shutdown()
+
+
+class RefusesAfterClose(httpx.MockTransport):
+    """A transport that, like a pooled one, cannot send once it is closed."""
+
+    closed = False
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        assert not self.closed, "the transport was closed"
+        return super().handle_request(request)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_one_store_sends_two_feedbacks_on_the_same_transport() -> None:
+    phoenix = PhoenixFeedbackStandIn()
+    store = PhoenixFeedbackStore(
+        ObservabilitySettings(project_name="shop"), RefusesAfterClose(phoenix)
+    )
+    store.write_feedback(REQUEST, Feedback("poor"))
+    store.write_feedback(REQUEST, Feedback("good"))
+    assert len(phoenix.sent) == 2
+
+
+def test_feedback_not_sent_does_not_wait_on_the_spans() -> None:
+    recording = start_recording()
+    flushes: list[bool] = []
+    recording.observability.flush = lambda: flushes.append(True)  # type: ignore[method-assign]
+    assert recording.observability.record_feedback(None, Feedback("poor")) is False
+    assert recording.observability.record_feedback(REQUEST, Feedback()) is False
+    assert flushes == []
+    recording.observability.shutdown()
