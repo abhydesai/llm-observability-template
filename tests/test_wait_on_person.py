@@ -78,7 +78,7 @@ def test_beginning_a_wait_marks_it_on_the_span_it_was_begun_in(
     check = timed.span("execute_tool check_refund")
     assert [event.name for event in check.events] == ["wait started"]
     assert check.events[0].attributes == {"wait.name": "staff approval"}
-    assert pending.started_at_unix_nano == 1_000
+    assert pending.started_at_unix_nano == check.events[0].timestamp == 1_000
     headers = timed.observability.finish_wait(pending)
     wait = timed.span("staff approval")
     assert parent_span_id(wait) == check.context.span_id
@@ -100,10 +100,9 @@ def test_a_clock_that_went_backwards_ends_the_wait_at_its_start(
 def test_a_wait_with_no_header_or_an_unreadable_one_starts_a_new_trace(
     timed: Recording, traceparent: str | None
 ) -> None:
-    with timed.observability.request("unrelated"):
-        pass
     pending = PendingWait("staff approval", traceparent, 1_000)
-    headers = timed.observability.finish_wait(pending)
+    with timed.observability.request("unrelated"):
+        headers = timed.observability.finish_wait(pending)
     wait = timed.span("staff approval")
     assert wait.parent is None
     assert wait.context.trace_id != timed.span("unrelated").context.trace_id

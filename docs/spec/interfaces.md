@@ -190,6 +190,9 @@ def phoenix_store(settings: ObservabilitySettings, *,
   the exception's class and holds neither the text nor the exception's message.
 - The three kinds of text are a model call's prompt, its reply, and an exception's
   message.
+- The prompt and the reply are written as JSON lists of messages in the form of
+  OpenTelemetry's GenAI conventions: each message has a `role` and one text part. If
+  `redact` fails on one message of a prompt, the whole prompt is left out.
 
 **Tokens**
 

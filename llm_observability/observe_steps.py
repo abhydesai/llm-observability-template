@@ -1,13 +1,16 @@
 """The helpers that record a request's steps as spans: the `Observability` object."""
 
-from collections.abc import Callable, Generator, Mapping
+import json
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
+from typing import TypedDict
 
 from opentelemetry.context import Context
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.trace import Span, Status, StatusCode
 
 from llm_observability import span_attribute_names as names
+from llm_observability.capture_content import ContentCapture, Redactor
 from llm_observability.feedback import RequestRef
 from llm_observability.observability_settings import ObservabilitySettings
 from llm_observability.store import Store
@@ -15,7 +18,13 @@ from llm_observability.trace_headers import current_trace_headers, read_incoming
 from llm_observability.wait_on_person import PendingWait, begin_wait, finish_wait
 
 AttributeValue = str | bool | int | float
-Redactor = Callable[[str], str]
+
+
+class ChatMessage(TypedDict):
+    """One message of a prompt, in the chat format."""
+
+    role: str
+    content: str
 
 
 class StepHandle:
@@ -41,16 +50,75 @@ class RequestHandle(StepHandle):
 
 
 class ModelCallHandle(StepHandle):
-    """A model call's handle."""
+    """A model call's handle: the prompt, the reply and the token counts go through it."""
+
+    def __init__(self, span: Span, capture: ContentCapture) -> None:
+        super().__init__(span)
+        self._capture = capture
+
+    def record_prompt(self, messages: Sequence[ChatMessage]) -> None:
+        """Records the prompt through the capture path."""
+        texts = self._capture.redacted(
+            self._span, [message["content"] for message in messages], "prompt"
+        )
+        if texts is not None:
+            roles = [message["role"] for message in messages]
+            self._span.set_attribute(names.INPUT_MESSAGES, _messages_json(roles, texts))
+
+    def record_reply(
+        self,
+        text: str,
+        *,
+        model: str | None = None,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+    ) -> None:
+        """Records the model's name and the token counts as given, and the reply's text
+        through the capture path. A count that is None is left out, not written as zero.
+        """
+        given = {
+            names.RESPONSE_MODEL: model,
+            names.INPUT_TOKENS: input_tokens,
+            names.OUTPUT_TOKENS: output_tokens,
+        }
+        for name, value in given.items():
+            if value is not None:
+                self._span.set_attribute(name, value)
+        texts = self._capture.redacted(self._span, [text], "reply")
+        if texts is not None:
+            reply = _messages_json([names.REPLY_ROLE], texts)
+            self._span.set_attribute(names.OUTPUT_MESSAGES, reply)
 
 
-def mark_failed(span: Span, error: Exception) -> None:
+def _messages_json(roles: Sequence[str], texts: Sequence[str]) -> str:
+    """Messages in the form of OpenTelemetry's GenAI conventions, as one JSON string."""
+    messages = [
+        {"role": role, "parts": [{"type": "text", "content": text}]}
+        for role, text in zip(roles, texts, strict=True)
+    ]
+    return json.dumps(messages, ensure_ascii=False)
+
+
+def mark_failed(span: Span, error: Exception, capture: ContentCapture) -> None:
     """Marks a span failed: status ERROR with no description, and the exception's class.
 
-    The exception's message is text that may hold personal data, so it is not written.
+    The exception's message is text that may hold personal data, so it goes on an
+    `exception` event only through the capture path.
     """
     span.set_status(Status(StatusCode.ERROR))
     span.set_attribute(names.ERROR_TYPE, type(error).__name__)
+    if not capture.records_text(span):
+        return  # the message is not read at all, so a broken `__str__` cannot fail here
+    try:
+        message = str(error)
+    except Exception as failure:  # noqa: BLE001  # the caller's exception goes on
+        capture.drop(
+            span, "exception message", f"reading it raised {type(failure).__name__}"
+        )
+        return
+    texts = capture.redacted(span, [message], "exception message")
+    if texts is not None:
+        span.add_event(names.EXCEPTION_EVENT, {names.EXCEPTION_MESSAGE: texts[0]})
 
 
 class Observability:
@@ -67,7 +135,7 @@ class Observability:
         self.settings = settings
         self.tracer_provider = tracer_provider
         self._store = store
-        self._redact = redact
+        self._capture = ContentCapture(settings.capture_content, redact)
         self._clock_unix_nano = clock_unix_nano
         self._tracer = tracer_provider.get_tracer("llm_observability")
 
@@ -104,7 +172,10 @@ class Observability:
             names.REQUEST_MODEL: model,
         }
         return self._step(
-            names.MODEL_CALL_STEP, f"chat {model}", attributes, ModelCallHandle
+            names.MODEL_CALL_STEP,
+            f"chat {model}",
+            attributes,
+            lambda span: ModelCallHandle(span, self._capture),
         )
 
     def retrieval(self, name: str) -> AbstractContextManager[StepHandle]:
@@ -151,7 +222,7 @@ class Observability:
         step: str,
         span_name: str,
         library_attributes: dict[str, AttributeValue],
-        handle_type: type[H],
+        make_handle: Callable[[Span], H],
         caller_attributes: Mapping[str, AttributeValue] | None = None,
         parent: Context | None = None,
     ) -> Generator[H]:
@@ -170,9 +241,9 @@ class Observability:
             set_status_on_exception=False,
         ) as span:
             try:
-                yield handle_type(span)
+                yield make_handle(span)
             except Exception as error:
-                mark_failed(span, error)
+                mark_failed(span, error, self._capture)
                 raise
 
     def _attributes_for(

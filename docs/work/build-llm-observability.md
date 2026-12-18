@@ -57,7 +57,7 @@ lines, with lock files not counted.
 
 **Stage 2: model calls and text**
 
-- [ ] 2.1 The token counts in `record_reply`, `capture_content.py`, `record_prompt`,
+- [x] 2.1 The token counts in `record_reply`, `capture_content.py`, `record_prompt`,
       the reply's text, and exception text on a failed span. Rules 9, 10, 11, 12
       and 15.
 
@@ -75,7 +75,8 @@ lines, with lock files not counted.
       `resume_after_approval`. Rules 16 and 27.
 - [ ] 4.2 The HTTP model, against a mock transport: the reply's text, model name and
       usage are read; a reply with no usage gives no counts; an error
-      status raises and marks the model span failed. `run_demo.py`. Rule 26.
+      status raises and marks the model span failed. `run_demo.py`. Rule 26, and
+      rule 15 for the model endpoint's key (2.1 tested the store's key).
 - [ ] 4.3 `compose.yaml`, the README, the changelog. Then the run by hand below.
       Rule 25 holds throughout.
 
