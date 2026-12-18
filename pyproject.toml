@@ -5,7 +5,9 @@ description = "A small library to start from, that records an LLM application's 
 requires-python = ">=3.12"
 readme = "README.md"
 license = "MIT"
-dependencies = []
+dependencies = [
+    "opentelemetry-sdk>=1.46.2",
+]
 
 [dependency-groups]
 dev = [

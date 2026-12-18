@@ -14,7 +14,7 @@ library imports nothing from the example.
 | `llm_observability/wait_on_person.py` | Saving a wait and recording it when the person answers |
 | `llm_observability/trace_headers.py` | Reading and writing the `traceparent` header |
 | `llm_observability/capture_content.py` | The only place text reaches a span: the capture setting, then redaction |
-| `llm_observability/feedback.py` | The feedback type and `record_feedback` |
+| `llm_observability/feedback.py` | The feedback type, `RequestRef` and `record_feedback` |
 | `llm_observability/store.py` | The `Store` type, the swap point for the trace store |
 | `llm_observability/phoenix_store.py` | The only file that knows Phoenix |
 | `llm_observability/span_attribute_names.py` | Every span attribute name |
