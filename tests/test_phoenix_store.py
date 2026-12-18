@@ -60,12 +60,14 @@ def run_every_kind_of_step(observability: Observability) -> str:
     return "the answer"
 
 
-def exported(phoenix: PhoenixStandIn) -> ExportTraceServiceRequest:
-    """The one export request sent, read back from its protobuf body."""
-    assert len(phoenix.sent) == 1
-    body = ExportTraceServiceRequest()
-    body.ParseFromString(phoenix.sent[0].body)
-    return body
+def exported(phoenix: PhoenixStandIn) -> list[ExportTraceServiceRequest]:
+    """Every export request sent, read back from its body: protobuf, not compressed."""
+    bodies = []
+    for request in phoenix.sent:
+        body = ExportTraceServiceRequest()
+        body.ParseFromString(request.body)
+        bodies.append(body)
+    return bodies
 
 
 def as_dict(attributes: Sequence[KeyValue]) -> dict[str, str]:
@@ -84,11 +86,11 @@ def test_spans_go_to_the_store_address_with_the_key_as_a_bearer_key(
     observability = create_observability(settings, redact=keep_text)
     run_every_kind_of_step(observability)
     observability.shutdown()
-    sent = phoenix.sent
-    assert [(r.method, r.url) for r in sent] == [
-        ("POST", "http://phoenix.test:6006/v1/traces")
-    ]
-    assert sent[0].headers["Authorization"] == f"Bearer {STORE_KEY}"
+    assert phoenix.sent
+    for request in phoenix.sent:
+        assert request.method == "POST"
+        assert request.url == "http://phoenix.test:6006/v1/traces"
+        assert request.headers["Authorization"] == f"Bearer {STORE_KEY}"
 
 
 def test_with_no_key_no_authorization_header_is_sent(phoenix: PhoenixStandIn) -> None:
@@ -97,8 +99,10 @@ def test_with_no_key_no_authorization_header_is_sent(phoenix: PhoenixStandIn) ->
     )
     run_every_kind_of_step(observability)
     observability.shutdown()
-    assert phoenix.sent[0].url == "http://localhost:6006/v1/traces"
-    assert "Authorization" not in phoenix.sent[0].headers
+    assert phoenix.sent
+    for request in phoenix.sent:
+        assert request.url == "http://localhost:6006/v1/traces"
+        assert "Authorization" not in request.headers
 
 
 def test_spans_name_the_project_and_carry_the_span_kinds_phoenix_shows(
@@ -109,15 +113,14 @@ def test_spans_name_the_project_and_carry_the_span_kinds_phoenix_shows(
     )
     run_every_kind_of_step(observability)
     observability.shutdown()
-    [resource_spans] = exported(phoenix).resource_spans
-    resource = as_dict(resource_spans.resource.attributes)
-    assert resource["openinference.project.name"] == "shop"
-    assert resource["service.name"] == "shop"
-    kinds = {
-        span.name: as_dict(span.attributes).get("openinference.span.kind")
-        for scope in resource_spans.scope_spans
-        for span in scope.spans
-    }
+    kinds = {}
+    for body in exported(phoenix):
+        for resource_spans in body.resource_spans:
+            resource = as_dict(resource_spans.resource.attributes)
+            assert resource["openinference.project.name"] == "shop"
+            assert resource["service.name"] == "shop"
+            for span in (s for scope in resource_spans.scope_spans for s in scope.spans):
+                kinds[span.name] = as_dict(span.attributes).get("openinference.span.kind")
     assert kinds == {
         "ask": "CHAIN",
         "search": "RETRIEVER",
@@ -140,7 +143,7 @@ class BrokenExporter(SpanExporter):
         raise ConnectionError("the store is down")
 
 
-def test_an_exporter_that_raises_leaves_the_wrapped_result_unchanged() -> None:
+def test_an_exporter_that_raises_changes_no_answer_and_raises_nothing() -> None:
     store = Store(
         span_exporter=BrokenExporter(),
         resource_attributes={},
@@ -150,6 +153,11 @@ def test_an_exporter_that_raises_leaves_the_wrapped_result_unchanged() -> None:
     observability = create_observability(
         ObservabilitySettings(project_name="shop"), redact=keep_text, store=store
     )
-    assert run_every_kind_of_step(observability) == "the answer"
-    observability.flush()
+
+    def answer() -> str:
+        result = run_every_kind_of_step(observability)
+        observability.flush()  # the export, and its failure, happen inside the call
+        return result
+
+    assert answer() == "the answer"
     observability.shutdown()

@@ -38,7 +38,11 @@ def phoenix_store(
 ) -> Store:
     """The store for a Phoenix at `settings.store_url`, with its key as a bearer key.
 
-    `transport` is for the feedback call; a test passes a mock one.
+    `transport` is for the feedback call; a test passes a mock one. `store_url` is
+    Phoenix's base address with its scheme, as in `http://localhost:6006`; only a
+    trailing slash is removed, and the address is not checked further.
+    OpenTelemetry's own `OTEL_EXPORTER_OTLP_*` variables still apply to the exporter,
+    so a header set in them is sent as well.
     """
     headers = {}
     if settings.store_api_key:

@@ -209,7 +209,9 @@ class Observability:
         return current_trace_headers()
 
     def flush(self) -> None:
-        """Sends the finished spans to the store now."""
+        """Sends the finished spans to the store now. While the store cannot be reached,
+        this waits for the exporter's retries, about ten seconds.
+        """
         self.tracer_provider.force_flush()
 
     def shutdown(self) -> None:
