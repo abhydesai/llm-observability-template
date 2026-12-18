@@ -25,12 +25,18 @@ class PendingWait:
 
 
 def begin_wait(name: str, clock_unix_nano: Callable[[], int]) -> PendingWait:
-    """Saves the current span's header and the time, and marks the wait on that span."""
-    trace.get_current_span().add_event(names.WAIT_STARTED_EVENT, {names.WAIT_NAME: name})
+    """Saves the current span's header and the time, and marks the wait on that span.
+
+    The event and the saved record carry the same time, read once from the clock.
+    """
+    started = clock_unix_nano()
+    trace.get_current_span().add_event(
+        names.WAIT_STARTED_EVENT, {names.WAIT_NAME: name}, timestamp=started
+    )
     return PendingWait(
         name=name,
         traceparent=current_trace_headers().get("traceparent"),
-        started_at_unix_nano=clock_unix_nano(),
+        started_at_unix_nano=started,
     )
 
 
