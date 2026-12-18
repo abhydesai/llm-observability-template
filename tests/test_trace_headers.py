@@ -45,6 +45,7 @@ def test_a_valid_traceparent_in_any_case_continues_the_caller_trace(
         {"traceparent": f"00-{'0' * 32}-{CALLER_SPAN}-01"},
         {"traceparent": f"00-{CALLER_TRACE}-{'0' * 16}-01"},
         {"traceparent": f"00-{CALLER_TRACE[:-1]}-{CALLER_SPAN}-01"},
+        {"traceparent": traceparent().encode()},
     ],
 )
 def test_a_missing_or_malformed_header_starts_a_new_trace(
