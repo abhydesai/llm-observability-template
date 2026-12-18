@@ -30,6 +30,7 @@ lines, with lock files not counted.
 | 2.1 | 1 |
 | 3.1 | 1 |
 | 3.2 | 1 |
+| 3.3 | 1 |
 | 4.1 | 1 |
 | 4.2 | 1 |
 | 4.3 | 1 |
@@ -68,6 +69,9 @@ lines, with lock files not counted.
       result unchanged. Rule 20 for spans, and the library part of rule 16.
 - [x] 3.2 `feedback.py` and the feedback side of `phoenix_store.py`, against a mock
       transport. Rules 17, 21, 22 and 23, and rule 20 for feedback.
+- [x] 3.3 A log handler that raises on the library's warnings changes nothing: the
+      caller's exception, and feedback's false, reach the caller as before. Rules 8
+      and 17.
 
 **Stage 4: the example**
 
