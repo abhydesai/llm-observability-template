@@ -19,6 +19,10 @@ PROVIDER_NAME = "gen_ai.provider.name"
 REQUEST_MODEL = "gen_ai.request.model"
 TOOL_NAME = "gen_ai.tool.name"
 
+# The event on the span a wait on a person was begun in.
+WAIT_STARTED_EVENT = "wait started"
+WAIT_NAME = "wait.name"
+
 # A failed step.
 ERROR_TYPE = "error.type"
 

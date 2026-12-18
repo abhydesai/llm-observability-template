@@ -111,8 +111,7 @@ None.
 `docs/spec/phoenix.md` holds what a running Phoenix showed.
 
 Until step 3.1 builds `phoenix_store.py`, `create_observability` takes `store` as a
-required argument; 3.1 gives it its default. The `clock_unix_nano` argument comes with
-step 1.3.
+required argument; 3.1 gives it its default.
 
 Once the community files are on `main`, two settings are Abhy's, each asked before it
 is changed: turn on private vulnerability reporting

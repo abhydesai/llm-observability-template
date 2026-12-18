@@ -12,6 +12,7 @@ from llm_observability.feedback import RequestRef
 from llm_observability.observability_settings import ObservabilitySettings
 from llm_observability.store import Store
 from llm_observability.trace_headers import current_trace_headers, read_incoming_context
+from llm_observability.wait_on_person import PendingWait, begin_wait, finish_wait
 
 AttributeValue = str | bool | int | float
 Redactor = Callable[[str], str]
@@ -61,11 +62,13 @@ class Observability:
         store: Store,
         tracer_provider: TracerProvider,
         redact: Redactor,
+        clock_unix_nano: Callable[[], int],
     ) -> None:
         self.settings = settings
         self.tracer_provider = tracer_provider
         self._store = store
         self._redact = redact
+        self._clock_unix_nano = clock_unix_nano
         self._tracer = tracer_provider.get_tracer("llm_observability")
 
     def request(
@@ -118,6 +121,18 @@ class Observability:
             names.TOOL_CALL_STEP, f"execute_tool {tool_name}", attributes, StepHandle
         )
 
+    def begin_wait(self, name: str) -> PendingWait:
+        """Starts a wait on a person; the application keeps what it returns."""
+        return begin_wait(name, self._clock_unix_nano)
+
+    def finish_wait(self, pending: PendingWait) -> dict[str, str]:
+        """Records the wait now that the person answered; returns headers naming it.
+
+        The application opens what follows with `request(..., incoming_headers=those)`.
+        """
+        attributes = self._attributes_for(names.WAIT_STEP, {})
+        return finish_wait(pending, self._tracer, attributes, self._clock_unix_nano)
+
     def outgoing_headers(self) -> dict[str, str]:
         """Returns the headers to send to another service, naming the current span."""
         return current_trace_headers()
@@ -145,19 +160,12 @@ class Observability:
 
         OpenTelemetry's own exception recording is off, because it writes the message.
         A cancellation or an interrupt (not an `Exception`) leaves without failing the
-        step. Where a name is given twice, the library's wins over the store's, and the
-        store's over the caller's.
+        step.
         """
-        all_attributes: dict[str, AttributeValue] = {
-            **(caller_attributes or {}),
-            **self._store.step_attributes.get(step, {}),
-            **library_attributes,
-            names.STEP: step,
-        }
         with self._tracer.start_as_current_span(
             span_name,
             context=parent,
-            attributes=all_attributes,
+            attributes=self._attributes_for(step, library_attributes, caller_attributes),
             record_exception=False,
             set_status_on_exception=False,
         ) as span:
@@ -166,3 +174,18 @@ class Observability:
             except Exception as error:
                 mark_failed(span, error)
                 raise
+
+    def _attributes_for(
+        self,
+        step: str,
+        library_attributes: Mapping[str, AttributeValue],
+        caller_attributes: Mapping[str, AttributeValue] | None = None,
+    ) -> dict[str, AttributeValue]:
+        """A step's attributes. The library's win over the store's, the store's over the
+        caller's."""
+        return {
+            **(caller_attributes or {}),
+            **self._store.step_attributes.get(step, {}),
+            **library_attributes,
+            names.STEP: step,
+        }
