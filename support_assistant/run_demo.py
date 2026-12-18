@@ -38,8 +38,9 @@ def mask_email_addresses(text: str) -> str:
 def read_env_file(path: Path) -> dict[str, str]:
     """The `NAME=value` lines of a `.env` file, or nothing when there is none.
 
-    Blank lines and lines starting with `#` are skipped, and spaces around the name and
-    the value are removed. Quotes, `export` and line continuations are not read.
+    Blank lines and lines starting with `#` are skipped, spaces around the name and the
+    value are removed, and so is one pair of quotes around the value. A `#` after a
+    value, `export` and line continuations are not read.
     """
     if not path.is_file():
         return {}
@@ -47,8 +48,15 @@ def read_env_file(path: Path) -> dict[str, str]:
     for line in path.read_text(encoding="utf-8").splitlines():
         name, equals, value = line.partition("=")
         if equals and not name.strip().startswith("#"):
-            pairs[name.strip()] = value.strip()
+            pairs[name.strip()] = unquoted(value.strip())
     return pairs
+
+
+def unquoted(value: str) -> str:
+    """The value without one pair of matching quotes around it."""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
 
 
 def demo_environment(file_values: Mapping[str, str], process: Mapping[str, str]) -> dict:

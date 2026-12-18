@@ -57,7 +57,7 @@ def test_the_env_file_is_read_and_the_process_variables_win(tmp_path: Path) -> N
     env_file = tmp_path / ".env"
     env_file.write_text(
         "# a comment\n\nLLM_OBS_PROJECT = from-file\nSUPPORT_MODEL_NAME=small\n"
-        "LLM_OBS_CAPTURE_CONTENT=\nno equals sign\n",
+        'LLM_OBS_CAPTURE_CONTENT=\nno equals sign\nSUPPORT_MODEL_API_KEY="k-1"\n',
         encoding="utf-8",
     )
     file_values = run_demo.read_env_file(env_file)
@@ -65,6 +65,7 @@ def test_the_env_file_is_read_and_the_process_variables_win(tmp_path: Path) -> N
     assert environ["LLM_OBS_PROJECT"] == "from-file"
     assert environ["SUPPORT_MODEL_NAME"] == "other"
     assert environ["LLM_OBS_CAPTURE_CONTENT"] == "true"
+    assert environ["SUPPORT_MODEL_API_KEY"] == "k-1"
     assert run_demo.read_env_file(tmp_path / "missing.env") == {}
 
 

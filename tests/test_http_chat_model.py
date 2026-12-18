@@ -72,6 +72,11 @@ def test_a_reply_with_no_usage_gives_no_counts(usage: dict | None) -> None:
     assert (reply.input_tokens, reply.output_tokens) == (None, None)
 
 
+def test_a_reply_with_no_choices_raises() -> None:
+    with pytest.raises(IndexError):
+        model_on(EndpointStandIn(body={"choices": []})).complete([])
+
+
 def test_an_error_status_raises_and_marks_the_model_span_failed(
     recording: Recording,
 ) -> None:

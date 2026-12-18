@@ -55,7 +55,9 @@ class HttpChatModel:
     It sends no trace header, since the endpoint may belong to someone else.
     """
 
-    provider = "openai"  # the format's name; Phoenix prices a call from `model`
+    # The span names OpenAI as the provider whichever service runs the endpoint;
+    # Phoenix prices a call from `model`.
+    provider = "openai"
 
     def __init__(
         self,
@@ -65,6 +67,8 @@ class HttpChatModel:
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.model = model
+        # The base is the address before /v1, as in https://api.openai.com; an endpoint
+        # with another path layout is not covered.
         self._url = f"{base_url.rstrip('/')}/v1/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._client = httpx.Client(transport=transport, timeout=MODEL_TIMEOUT_SECONDS)
