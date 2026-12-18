@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
 
+## 2026-12-18
+
 - The first version: the library that records a request's steps and sends them to
   Phoenix, feedback against a request, the support assistant and its demo, and the
   Compose file that starts Phoenix.

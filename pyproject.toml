@@ -1,6 +1,6 @@
 [project]
 name = "llm-observability-template"
-version = "0.0.0"
+version = "2026.12.18"
 description = "A small library to start from, that records an LLM application's steps."
 requires-python = ">=3.12"
 readme = "README.md"
