@@ -67,8 +67,8 @@ Update this section in the change that builds a part.
   project, the span kinds and the feedback call. Feedback against a request. The
   example: the shop data, the scripted and HTTP models, the assistant's flow and the
   demo. The local stack.
-- Not checked yet: one request against a real model endpoint, the sixth point of the
-  run by hand. The build plan is `docs/work/build-llm-observability.md`.
+- Checked by hand against Phoenix 23.1.0 and one real model endpoint; what Phoenix
+  showed is in `docs/spec/phoenix.md`.
 
 ## How it works
 
