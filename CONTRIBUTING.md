@@ -11,6 +11,11 @@ pull requests are welcome, and an answer may take a while.
 - Never paste a key, a token or personal data into an issue or a pull request, not even
   inside a log. Replace it with `***` first.
 
+## Setting up
+
+Install uv, Node and gitleaks, then run `uv sync` and `uv run lefthook install`. The
+second command adds the pre-commit hook. `npm run check` runs every check.
+
 ## Pull requests
 
 - For more than a small fix, open an issue first, so the work is agreed before it is
@@ -22,6 +27,9 @@ pull requests are welcome, and an answer may take a while.
   and these two sections hold for people too.
 - Run `npm run check` and fix what it finds, without weakening a rule. The other
   steps under "Before the merge" in `AGENTS.md` are the maintainer's.
+- Before the merge the maintainer reviews the change with `ai-code-review`, as
+  [docs/agents/REVIEW.md](docs/agents/REVIEW.md) describes, and may ask for fixes. The
+  review calls paid model APIs. You are not asked to run it.
 
 ## License
 

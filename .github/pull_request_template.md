@@ -10,3 +10,9 @@
 - [ ] `CHANGELOG.md` is updated if a user of the project would notice the change.
 - [ ] The change is at most about 700 changed lines.
 - [ ] No key, token or personal data is in the diff, the description or a pasted log.
+
+## Review
+
+<!-- Leave this section to the maintainer, who writes here what `gate` printed. If it
+printed FAIL: what was fixed and why no further round was run, as docs/agents/REVIEW.md
+asks. -->

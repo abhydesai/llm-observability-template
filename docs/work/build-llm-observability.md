@@ -108,4 +108,12 @@ None.
 
 ## Notes for the next session
 
-The build has not started. `docs/spec/phoenix.md` holds what a running Phoenix showed.
+`docs/spec/phoenix.md` holds what a running Phoenix showed.
+
+Once the community files are on `main`, two settings are Abhy's, each asked before it
+is changed: turn on private vulnerability reporting
+(`gh api -X PUT "repos/{owner}/{repo}/private-vulnerability-reporting"`, then read it
+back with `gh api`, which should print `"enabled": true`), since `SECURITY.md` and the
+issue forms send reporters to it; and check that the repo's "Insights", "Community
+standards" page ticks each file. GitHub notifies him of a security report only if he
+watches the repo with "All activity", or "Custom" with "Security alerts".

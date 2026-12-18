@@ -156,3 +156,11 @@ built.
   `--disable-socket` makes any attempt fail the test, and one test checks that it is on.
 - Rejected or not built: Playwright and its browser in CI, since the repo has no
   frontend.
+
+### 2026-12-18: the secrets scan passes over the local harness's folders
+
+- Why: `gitleaks dir .` reads git-ignored folders too, and the planning records, the
+  panels, the briefs and `.scratch/` hold paths inside the home folder. Git ignores
+  them, so they never reach the repo. The rule still applies to every tracked file,
+  and CI scans every commit.
+- Rejected or not built: removing the home-folder rule.

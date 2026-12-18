@@ -13,7 +13,11 @@ LIBRARY_FOLDER = Path(llm_observability.__file__).parent
 
 
 def imported_module_names(source: str) -> set[str]:
-    """Returns the absolute module names a file imports."""
+    """Returns the absolute module names of a file's import statements.
+
+    Relative imports cannot leave the package, so they are skipped. An import made at
+    run time, through `importlib`, is not seen; the library has no reason to make one.
+    """
     names: set[str] = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
@@ -27,7 +31,7 @@ def test_no_library_module_imports_the_example() -> None:
     files = sorted(LIBRARY_FOLDER.rglob("*.py"))
     assert files
     for path in files:
-        for name in imported_module_names(path.read_text()):
+        for name in imported_module_names(path.read_text(encoding="utf-8")):
             top = name.split(".")[0]
             assert top != "support_assistant", f"{path.name} imports {name}"
 
@@ -42,6 +46,8 @@ def test_the_import_check_sees_both_forms_of_import() -> None:
     }
 
 
+# pytest-socket warns as it refuses, and here the refusal is what the test expects.
+@pytest.mark.filterwarnings("ignore:A test tried to use socket")
 def test_a_test_cannot_open_a_network_connection() -> None:
     with pytest.raises(SocketBlockedError):
         socket.socket(socket.AF_INET, socket.SOCK_STREAM)
