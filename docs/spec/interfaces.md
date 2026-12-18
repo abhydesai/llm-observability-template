@@ -217,7 +217,9 @@ def phoenix_store(settings: ObservabilitySettings, *,
 
 ## Span attributes
 
-Names are written in `span_attribute_names.py` and nowhere else.
+Names are written in `span_attribute_names.py` and nowhere else, except Phoenix's own
+two, `openinference.project.name` and `openinference.span.kind`, which are in
+`phoenix_store.py` with the rest of what the library knows of Phoenix.
 
 | Span | Name | Always | Only through the capture path |
 |---|---|---|---|
