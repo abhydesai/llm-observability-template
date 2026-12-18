@@ -12,6 +12,29 @@ Redactor = Callable[[str], str]
 logger = logging.getLogger("llm_observability")
 
 
+def redact_or_none(redact: Redactor, text: str, kind: str) -> str | None:
+    """Returns `redact`'s output, or None when it raises or returns a non-string.
+
+    A failure is logged with `kind` and the exception's class only, since the message
+    may repeat the text. Any `Exception` from `redact` counts; nothing else is covered.
+    """
+    # Logging the exception with its traceback would write the message.
+    try:
+        result = redact(text)
+    except Exception as error:  # noqa: BLE001
+        log_not_recorded(kind, f"redaction raised {type(error).__name__}")
+        return None
+    if not isinstance(result, str):
+        log_not_recorded(kind, f"redaction returned {type(result).__name__}")
+        return None
+    return result
+
+
+def log_not_recorded(kind: str, what_happened: str) -> None:
+    """Logs that a text was left out, without the text."""
+    logger.warning("The %s was not recorded: %s", kind, what_happened)
+
+
 class ContentCapture:
     """Decides what of a text is recorded: nothing with capture off, else `redact`'s output."""
 
@@ -22,23 +45,15 @@ class ContentCapture:
     def redacted(self, span: Span, texts: Sequence[str], kind: str) -> list[str] | None:
         """Returns the texts as `redact` gives them, or None when none is to be recorded.
 
-        A redaction that raises or returns a non-string drops all of `texts`, marks the
-        span, and logs `kind` and the exception's class only, since the message may
-        repeat the text. Any `Exception` from `redact` counts; nothing else is covered.
+        A redaction that fails on one of `texts` drops all of them and marks the span.
         """
         if not self.records_text(span):
             return None
         results: list[str] = []
         for text in texts:
-            # Any failure of the team's function drops the text. Logging it with its
-            # traceback would write the message, so only the class is kept.
-            try:
-                result = self._redact(text)
-            except Exception as error:  # noqa: BLE001
-                self.drop(span, kind, f"redaction raised {type(error).__name__}")
-                return None
-            if not isinstance(result, str):
-                self.drop(span, kind, f"redaction returned {type(result).__name__}")
+            result = redact_or_none(self._redact, text, kind)
+            if result is None:
+                span.set_attribute(names.CONTENT_DROPPED, True)
                 return None
             results.append(result)
         return results
@@ -50,4 +65,4 @@ class ContentCapture:
     def drop(self, span: Span, kind: str, what_happened: str) -> None:
         """Marks the span as missing a text, and logs what happened without the text."""
         span.set_attribute(names.CONTENT_DROPPED, True)
-        logger.warning("The %s was not recorded: %s", kind, what_happened)
+        log_not_recorded(kind, what_happened)

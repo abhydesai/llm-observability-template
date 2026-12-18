@@ -1,4 +1,9 @@
-"""The only file that knows Phoenix: the exporter, the project and the span kinds."""
+"""The only file that knows Phoenix: the exporter, the project, the span kinds and the
+feedback call.
+"""
+
+import time
+from collections.abc import Callable
 
 import httpx
 import requests
@@ -39,17 +44,70 @@ class StoreKeyOnly(AuthBase):
         return r
 
 
+# Phoenix answers 404 for a span it has not stored yet, and takes it seconds later.
+FEEDBACK_TRIES = 5
+PAUSE_BETWEEN_TRIES_SECONDS = 1.0
+FEEDBACK_TIMEOUT_SECONDS = 5.0
+
+
+class SpanNotStoredYet(Exception):
+    """Phoenix still did not have the request's span after the last try."""
+
+
 class PhoenixFeedbackStore:
-    """Writes feedback as an annotation on the request's span. Built in step 3.2."""
+    """Writes feedback as one annotation on the request's span."""
 
     def __init__(
-        self, settings: ObservabilitySettings, transport: httpx.BaseTransport | None
+        self,
+        settings: ObservabilitySettings,
+        transport: httpx.BaseTransport | None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        self._settings = settings
+        self._url = f"{settings.store_url.rstrip('/')}/v1/span_annotations"
+        self._headers = {}
+        if settings.store_api_key:
+            self._headers["Authorization"] = f"Bearer {settings.store_api_key}"
         self._transport = transport
+        self._sleep = sleep
 
     def write_feedback(self, request: RequestRef, feedback: Feedback) -> None:
-        raise NotImplementedError("feedback is not built yet")
+        """Sends the annotation, trying again while Phoenix answers 404. Raises on any
+        other error status, a timeout or a connection error, which are not tried again,
+        and after the last 404. With Phoenix slow to answer, the caller can wait about
+        half a minute in all.
+        """
+        body = {"data": [annotation(request, feedback)]}
+        with httpx.Client(
+            transport=self._transport, timeout=FEEDBACK_TIMEOUT_SECONDS
+        ) as client:
+            for attempt in range(FEEDBACK_TRIES):
+                if attempt:
+                    self._sleep(PAUSE_BETWEEN_TRIES_SECONDS)
+                response = client.post(
+                    self._url, params={"sync": "true"}, json=body, headers=self._headers
+                )
+                if response.status_code != httpx.codes.NOT_FOUND:
+                    response.raise_for_status()
+                    return
+        raise SpanNotStoredYet(f"no span after {FEEDBACK_TRIES} tries")
+
+
+def annotation(request: RequestRef, feedback: Feedback) -> dict[str, object]:
+    """A person's feedback as a Phoenix annotation, with no score. Fields not set are
+    left out, and so is `result` when it would be empty.
+    """
+    given = {"label": feedback.rating, "explanation": feedback.note}
+    result = {key: value for key, value in given.items() if value is not None}
+    item: dict[str, object] = {
+        "span_id": request.span_id,
+        "name": "human_feedback",
+        "annotator_kind": "HUMAN",
+    }
+    if result:
+        item["result"] = result
+    if feedback.correction is not None:
+        item["metadata"] = {"correction": feedback.correction}
+    return item
 
 
 def phoenix_store(

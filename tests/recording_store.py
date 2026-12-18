@@ -12,7 +12,7 @@ from llm_observability.create_observability import create_observability
 from llm_observability.feedback import Feedback, RequestRef
 from llm_observability.observability_settings import ObservabilitySettings
 from llm_observability.observe_steps import Observability
-from llm_observability.store import Store
+from llm_observability.store import FeedbackStore, Store
 
 STEP_ATTRIBUTES = {
     "request": {"made_up.kind": "REQUEST_KIND"},
@@ -69,6 +69,7 @@ def start_recording(
     resource_attributes: dict[str, str] | None = None,
     step_attributes: dict[str, dict[str, str]] | None = None,
     clock_unix_nano: Callable[[], int] = time.time_ns,
+    feedback_store: FeedbackStore | None = None,
 ) -> Recording:
     """Creates an `Observability` whose spans go to memory."""
     exporter = InMemorySpanExporter()
@@ -77,7 +78,7 @@ def start_recording(
         span_exporter=exporter,
         resource_attributes=resource_attributes or {"made_up.project": "the-project"},
         step_attributes=step_attributes or STEP_ATTRIBUTES,
-        feedback_store=feedback,
+        feedback_store=feedback_store or feedback,
     )
     observability = create_observability(
         settings or ObservabilitySettings(project_name="the-project"),
