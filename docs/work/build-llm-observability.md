@@ -50,7 +50,7 @@ lines, with lock files not counted.
       type, the tracer provider, and the helpers for a request, a retrieval, a tool
       call and a model call without its text or tokens. Tests use a `Store`
       made of the in-memory exporter. Rules 1, 8, 13, 14, 18 and 19.
-- [ ] 1.2 `trace_headers.py`: reading an incoming header in `request`, and
+- [x] 1.2 `trace_headers.py`: reading an incoming header in `request`, and
       `outgoing_headers`. Rules 2, 3 and 4.
 - [ ] 1.3 `wait_on_person.py`: `begin_wait` and `finish_wait`, with the clock passed in
       by the test. Rules 5, 6 and 7.
