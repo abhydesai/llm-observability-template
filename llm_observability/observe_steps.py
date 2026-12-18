@@ -181,8 +181,9 @@ class Observability:
         library_attributes: Mapping[str, AttributeValue],
         caller_attributes: Mapping[str, AttributeValue] | None = None,
     ) -> dict[str, AttributeValue]:
-        """A step's attributes. The library's win over the store's, the store's over the
-        caller's."""
+        """A step's attributes: the library's win over the store's, the store's over
+        the caller's.
+        """
         return {
             **(caller_attributes or {}),
             **self._store.step_attributes.get(step, {}),
