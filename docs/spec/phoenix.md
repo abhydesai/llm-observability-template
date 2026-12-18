@@ -8,7 +8,7 @@ What the library relies on in Phoenix, the trace store. Everything here is used 
 Each point was checked on Dec 18 2026 against a running
 `arizephoenix/phoenix:version-23.0.0`, by sending it spans and feedback and reading
 back what it stored. The run by hand of the same day repeated the demo's checks against
-`version-23.1.0`, the release `compose.yaml` pins, and added the last three rows.
+`version-23.1.0`, the release `compose.yaml` pins, and added the last four rows.
 
 | What the library relies on | What Phoenix did |
 |---|---|
@@ -31,6 +31,7 @@ back what it stored. The run by hand of the same day repeated the demo's checks 
 | Feedback with only a correction, sent with no `result` | Accepted |
 | The assistant turned off with `PHOENIX_DISABLE_AGENT_ASSISTANT=true` | The screen's "Ask PXI" button is gone. The "Chat" page stays; it sends messages only through model providers someone has configured in Phoenix, and none is |
 | A model call with capture off | No prompt or reply is stored. Phoenix adds `output.value` holding only the model's name |
+| A model call to a real endpoint (`mistralai/mistral-5-nano` through OpenRouter) | The prompt, completion and total token counts are the endpoint's `usage`, 106, 187 and 293. The completion count includes the model's 155 reasoning tokens, as the endpoint gives it |
 
 ## What `phoenix_store.py` does with it
 
@@ -81,5 +82,23 @@ deployed Phoenix sets the same two.
 
 ## Checking a new release
 
-Before the pinned release changes, the run by hand in the build plan's last step is
-repeated against the new one, and the table above is updated in the same change.
+`compose.yaml` pins one release. Before pinning a newer one:
+
+1. Check that its configuration still has the two settings that turn off its assistant
+   and its requests to the public internet.
+2. Start the stack with no `.env` file, and open Phoenix's screen with no sign-in.
+   Check that the screen shows no assistant.
+3. Run the demo on the scripted model. In Phoenix, check each row of the table above
+   and each row of the demo's table in `docs/spec/interfaces.md`: the four traces
+   under the project, the span kinds, the token counts, the failed tool span, the wait
+   span and what follows it, the prompt and reply with the email address masked, and
+   the "poor" feedback.
+4. Run the demo with capture off, and check that no prompt, reply or exception message
+   is in Phoenix.
+5. Stop Phoenix and run the demo: it prints four answers and no error reaches the
+   caller.
+6. Run one request against a real model endpoint, with a cheap small model, and
+   compare the token counts in Phoenix with the endpoint's reply.
+
+Fix a difference only in `span_attribute_names.py` or `phoenix_store.py`. Update the
+table above in the same change.
