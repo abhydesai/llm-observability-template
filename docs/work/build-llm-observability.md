@@ -71,7 +71,7 @@ lines, with lock files not counted.
       transport. Rules 17, 21, 22 and 23, and rule 20 for feedback.
 - [x] 3.3 A log handler that raises on the library's warnings changes nothing: the
       caller's exception, and feedback's false, reach the caller as before. Rules 8
-      and 20.
+      and 17.
 
 **Stage 4: the example**
 
