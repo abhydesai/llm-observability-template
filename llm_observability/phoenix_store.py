@@ -72,7 +72,9 @@ class PhoenixFeedbackStore:
 
     def write_feedback(self, request: RequestRef, feedback: Feedback) -> None:
         """Sends the annotation, trying again while Phoenix answers 404. Raises on any
-        other error status, on a timeout, and after the last 404.
+        other error status, a timeout or a connection error, which are not tried again,
+        and after the last 404. With Phoenix slow to answer, the caller can wait about
+        half a minute in all.
         """
         body = {"data": [annotation(request, feedback)]}
         with httpx.Client(
@@ -91,14 +93,18 @@ class PhoenixFeedbackStore:
 
 
 def annotation(request: RequestRef, feedback: Feedback) -> dict[str, object]:
-    """A person's feedback as a Phoenix annotation, with no score."""
-    result = {"label": feedback.rating, "explanation": feedback.note}
+    """A person's feedback as a Phoenix annotation, with no score. Fields not set are
+    left out, and so is `result` when it would be empty.
+    """
+    given = {"label": feedback.rating, "explanation": feedback.note}
+    result = {key: value for key, value in given.items() if value is not None}
     item: dict[str, object] = {
         "span_id": request.span_id,
         "name": "human_feedback",
         "annotator_kind": "HUMAN",
-        "result": {key: value for key, value in result.items() if value is not None},
     }
+    if result:
+        item["result"] = result
     if feedback.correction is not None:
         item["metadata"] = {"correction": feedback.correction}
     return item

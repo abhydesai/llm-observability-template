@@ -75,6 +75,31 @@ def test_feedback_is_one_annotation_on_the_request_span_with_no_score() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("given", "sent"),
+    [
+        (Feedback(rating="good"), {"result": {"label": "good"}}),
+        (Feedback(note="Too slow"), {"result": {"explanation": "Too slow"}}),
+        (
+            Feedback(correction="It ships Monday"),
+            {"metadata": {"correction": "It ships Monday"}},
+        ),
+    ],
+)
+def test_feedback_with_some_fields_sends_only_those(
+    given: Feedback, sent: dict[str, object]
+) -> None:
+    phoenix = PhoenixFeedbackStandIn()
+    settings = ObservabilitySettings(project_name="shop")
+    store = phoenix_store(settings, transport=httpx.MockTransport(phoenix))
+    observability = create_observability(settings, redact=masked, store=store)
+    assert observability.record_feedback(REQUEST, given) is True
+    observability.shutdown()
+    [item] = json.loads(phoenix.sent[0].content)["data"]
+    common = {"span_id": "b" * 16, "name": "human_feedback", "annotator_kind": "HUMAN"}
+    assert item == {**common, **sent}
+
+
 @pytest.mark.parametrize("store_api_key", [STORE_KEY, None])
 def test_feedback_sends_the_store_key_as_a_bearer_key_or_no_header(
     store_api_key: str | None,
@@ -150,12 +175,20 @@ def raise_timeout(request: httpx.Request) -> httpx.Response:
 
 
 @pytest.mark.parametrize(
-    "answer",
-    [PhoenixFeedbackStandIn(500), PhoenixFeedbackStandIn(401), raise_timeout],
+    "make_answer",
+    [lambda: PhoenixFeedbackStandIn(500), lambda: PhoenixFeedbackStandIn(401)],
 )
-def test_a_store_error_or_a_timeout_gives_false_and_raises_nothing(
-    answer: Callable[[httpx.Request], httpx.Response],
+def test_a_store_error_gives_false_and_raises_nothing(
+    make_answer: Callable[[], PhoenixFeedbackStandIn],
 ) -> None:
+    store_answers_false(make_answer())
+
+
+def test_a_timeout_gives_false_and_raises_nothing() -> None:
+    store_answers_false(raise_timeout)
+
+
+def store_answers_false(answer: Callable[[httpx.Request], httpx.Response]) -> None:
     settings = ObservabilitySettings(project_name="shop")
     store = phoenix_store(settings, transport=httpx.MockTransport(answer))
     observability = create_observability(settings, redact=masked, store=store)
