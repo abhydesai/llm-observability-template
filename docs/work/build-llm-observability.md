@@ -63,7 +63,7 @@ lines, with lock files not counted.
 
 **Stage 3: the store**
 
-- [ ] 3.1 `phoenix_store.py`, the span side: the exporter's address and key, the
+- [x] 3.1 `phoenix_store.py`, the span side: the exporter's address and key, the
       project, the span kinds. An exporter that raises leaves a wrapped function's
       result unchanged. Rule 20 for spans, and the library part of rule 16.
 - [ ] 3.2 `feedback.py` and the feedback side of `phoenix_store.py`, against a mock
@@ -111,8 +111,8 @@ None.
 
 `docs/spec/phoenix.md` holds what a running Phoenix showed.
 
-Until step 3.1 builds `phoenix_store.py`, `create_observability` takes `store` as a
-required argument; 3.1 gives it its default.
+`phoenix_store.py` holds `PhoenixFeedbackStore` with a `write_feedback` that raises
+until step 3.2 builds it.
 
 Once the community files are on `main`, two settings are Abhy's, each asked before it
 is changed: turn on private vulnerability reporting
