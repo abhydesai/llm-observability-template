@@ -67,7 +67,8 @@ class PhoenixFeedbackStore:
         self._headers = {}
         if settings.store_api_key:
             self._headers["Authorization"] = f"Bearer {settings.store_api_key}"
-        # One client for the store's life: closing a client also closes its transport.
+        # One client for the store's life, closed with the process: closing a client
+        # also closes its transport.
         self._client = httpx.Client(transport=transport, timeout=FEEDBACK_TIMEOUT_SECONDS)
         self._sleep = sleep
 

@@ -210,7 +210,8 @@ class Observability:
 
         The correction and the note are redacted whatever the capture setting is. When
         there is feedback to send, the finished spans are sent first, so the store has
-        the request's span before the feedback names it.
+        the request's span before the feedback names it. A flush that raises counts
+        as a store error.
         """
         return record_feedback(
             request, feedback, write=self._send_spans_then_feedback, redact=self._redact

@@ -30,7 +30,9 @@ class PendingRefund:
     order_id: str
     amount: Decimal
     wait: PendingWait
-    request: RequestRef | None  # the first request; the answer after the wait is its own
+    request: (
+        RequestRef | None
+    )  # the first request; the answer after the wait is its answer
 
 
 @dataclass(frozen=True)
@@ -89,10 +91,12 @@ def resume_after_approval(
     with observability.request("refund_decision", incoming_headers=headers):
         decision = "approved and issued" if approved else "declined by staff"
         facts = f"The refund of {pending.amount} for order {pending.order_id} was "
+        with observability.retrieval("find_policy"):
+            policy = find_policy("refund")
         text = ask_model(
             observability,
             model,
-            find_policy("refund"),
+            policy,
             f"Tell the customer the outcome. {facts}{decision}.",
         )
     return SupportAnswer(text, pending.request, None)
@@ -101,7 +105,9 @@ def resume_after_approval(
 def order_or_none(
     order_id: str, observability: Observability, sleep: Callable[[float], None]
 ) -> Order | None:
-    """The order, or None when it does not exist; the tool span is failed then."""
+    """The order, or None when it does not exist; the tool span is failed then. Any
+    other exception from the lookup goes on to the caller.
+    """
     try:
         with observability.tool_call("look_up_order"):
             return look_up_order(order_id, sleep)
@@ -110,7 +116,11 @@ def order_or_none(
 
 
 def refund_asked(question: str, order: Order | None) -> Decimal | None:
-    """The order's total when the question asks for a refund of a found order."""
+    """The order's total when the question asks for a refund of a found order.
+
+    A plain search for the word "refund", enough for the example; it does not read
+    what the customer meant.
+    """
     if order is None or "refund" not in question.lower():
         return None
     return order.total

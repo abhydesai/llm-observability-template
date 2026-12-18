@@ -71,7 +71,7 @@ lines, with lock files not counted.
 
 **Stage 4: the example**
 
-- [ ] 4.1 `shop_data.py`, the scripted model and `answer_support_question.py` with
+- [x] 4.1 `shop_data.py`, the scripted model and `answer_support_question.py` with
       `resume_after_approval`. Rules 16 and 27.
 - [ ] 4.2 The HTTP model, against a mock transport: the reply's text, model name and
       usage are read; a reply with no usage gives no counts; an error

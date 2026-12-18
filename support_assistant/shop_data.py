@@ -58,7 +58,9 @@ def find_policy(question: str) -> str:
 
 
 def look_up_order(order_id: str, sleep: Callable[[float], None] = time.sleep) -> Order:
-    """The order with that id, after the order system's delay for it."""
+    """The order with that id, after the order system's delay for it. The id is
+    matched exactly, with no trimming or change of case.
+    """
     order = ORDERS.get(order_id)
     if order is None:
         raise OrderNotFound(order_id)
@@ -68,5 +70,7 @@ def look_up_order(order_id: str, sleep: Callable[[float], None] = time.sleep) ->
 
 
 def words(text: str) -> set[str]:
-    """The lowercase words of a text."""
+    """The lowercase ASCII words of a text: a rough match for the example, not a
+    tokenizer.
+    """
     return set(re.findall(r"[a-z0-9]+", text.lower()))

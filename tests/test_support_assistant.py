@@ -38,20 +38,21 @@ def ask(
     return answer, model
 
 
-def the_four_answers(observability: Observability) -> list[str]:
-    """The demo's four requests, with the refund approved and rated "poor"."""
-    texts = [
-        ask(observability, "Where is my order?", "A-1001")[0].text,
-        ask(observability, "Where is my order?", "A-1002")[0].text,
-        ask(observability, "Where is my order?", "A-9999")[0].text,
-    ]
+def the_four_answers(observability: Observability) -> list[object]:
+    """The demo's four requests, with the refund approved and rated "poor": each
+    answer's text, whether it waits, and the prompts the model was sent.
+    """
+    seen: list[object] = []
+    for order_id in ("A-1001", "A-1002", "A-9999"):
+        answer, model = ask(observability, "Where is my order?", order_id)
+        seen += [answer.text, answer.pending_refund is None, model.prompts]
     pending, model = ask(observability, "Can I get a refund?", OVER_THE_LIMIT)
     assert pending.pending_refund is not None
     approved = resume_after_approval(
         pending.pending_refund, True, observability=observability, model=model
     )
     observability.record_feedback(approved.request, Feedback(rating="poor"))
-    return [*texts, pending.text, approved.text]
+    return [*seen, pending.text, approved.text, approved.pending_refund, model.prompts]
 
 
 def test_the_policy_note_is_the_one_sharing_the_most_words_with_the_question() -> None:
@@ -127,7 +128,7 @@ def test_after_approval_the_wait_and_the_steps_after_it_are_in_the_first_trace(
     assert decision.parent is not None
     assert decision.parent.span_id == wait.context.span_id
     after = [s for s in recording.spans() if s.parent == decision.context]
-    assert [s.name for s in after] == ["chat scripted-model"]
+    assert [s.name for s in after] == ["find_policy", "chat scripted-model"]
 
 
 def test_a_declined_refund_is_answered_as_declined(recording: Recording) -> None:
