@@ -363,6 +363,7 @@ dependencies = [
     { name = "httpx" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
+    { name = "requests" },
 ]
 
 [package.dev-dependencies]
@@ -380,6 +381,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.46.2" },
     { name = "opentelemetry-sdk", specifier = ">=1.46.2" },
+    { name = "requests", specifier = ">=2.32" },
 ]
 
 [package.metadata.requires-dev]

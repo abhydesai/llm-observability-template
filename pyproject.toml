@@ -9,6 +9,7 @@ dependencies = [
     "httpx>=0.28",
     "opentelemetry-exporter-otlp-proto-http>=1.46.2",
     "opentelemetry-sdk>=1.46.2",
+    "requests>=2.32",
 ]
 
 [dependency-groups]

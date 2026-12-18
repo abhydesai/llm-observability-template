@@ -1,7 +1,9 @@
 """The only file that knows Phoenix: the exporter, the project and the span kinds."""
 
 import httpx
+import requests
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from requests.auth import AuthBase
 
 from llm_observability import span_attribute_names as names
 from llm_observability.feedback import Feedback, RequestRef
@@ -18,6 +20,23 @@ SPAN_KINDS = {
     names.RETRIEVAL_STEP: {SPAN_KIND: "RETRIEVER"},
     names.WAIT_STEP: {SPAN_KIND: "CHAIN"},
 }
+
+
+class StoreKeyOnly(AuthBase):
+    """Sets the authorization header of each export from the settings alone.
+
+    It runs after the exporter has merged OpenTelemetry's header variables, so an
+    authorization header set there for another collector never reaches Phoenix.
+    """
+
+    def __init__(self, store_api_key: str | None) -> None:
+        self._store_api_key = store_api_key
+
+    def __call__(self, r: requests.PreparedRequest) -> requests.PreparedRequest:
+        r.headers.pop("Authorization", None)  # `r` is requests' own name for it
+        if self._store_api_key:
+            r.headers["Authorization"] = f"Bearer {self._store_api_key}"
+        return r
 
 
 class PhoenixFeedbackStore:
@@ -42,13 +61,12 @@ def phoenix_store(
     Phoenix's base address with its scheme, as in `http://localhost:6006`; only a
     trailing slash is removed, and the address is not checked further.
     OpenTelemetry's own `OTEL_EXPORTER_OTLP_*` variables still apply to the exporter,
-    so a header set in them is sent as well.
+    except that the authorization header comes from the settings alone.
     """
-    headers = {}
-    if settings.store_api_key:
-        headers["Authorization"] = f"Bearer {settings.store_api_key}"
+    session = requests.Session()
+    session.auth = StoreKeyOnly(settings.store_api_key)
     exporter = OTLPSpanExporter(
-        endpoint=f"{settings.store_url.rstrip('/')}/v1/traces", headers=headers
+        endpoint=f"{settings.store_url.rstrip('/')}/v1/traces", session=session
     )
     return Store(
         span_exporter=exporter,

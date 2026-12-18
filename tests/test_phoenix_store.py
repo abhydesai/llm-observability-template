@@ -93,6 +93,27 @@ def test_spans_go_to_the_store_address_with_the_key_as_a_bearer_key(
         assert request.headers["Authorization"] == f"Bearer {STORE_KEY}"
 
 
+@pytest.mark.parametrize(
+    "variable", ["OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_TRACES_HEADERS"]
+)
+@pytest.mark.parametrize("store_api_key", [None, STORE_KEY])
+def test_an_authorization_header_in_opentelemetry_variables_never_reaches_phoenix(
+    phoenix: PhoenixStandIn,
+    monkeypatch: pytest.MonkeyPatch,
+    variable: str,
+    store_api_key: str | None,
+) -> None:
+    monkeypatch.setenv(variable, "Authorization=Bearer%20other-collector-key")
+    settings = ObservabilitySettings(project_name="shop", store_api_key=store_api_key)
+    observability = create_observability(settings, redact=keep_text)
+    run_every_kind_of_step(observability)
+    observability.shutdown()
+    assert phoenix.sent
+    for request in phoenix.sent:
+        given = request.headers.get("Authorization")
+        assert given == (f"Bearer {STORE_KEY}" if store_api_key else None)
+
+
 def test_with_no_key_no_authorization_header_is_sent(phoenix: PhoenixStandIn) -> None:
     observability = create_observability(
         ObservabilitySettings(project_name="shop"), redact=keep_text
