@@ -173,7 +173,8 @@ def phoenix_store(settings: ObservabilitySettings, *,
 **A wait on a person**
 
 - `begin_wait` saves the current span's header and the time, and adds a "wait started"
-  event to the current span, so a wait nobody answered can be seen.
+  event, with the wait's name as `wait.name`, to the current span, so a wait nobody
+  answered can be seen.
 - `finish_wait` records the wait as one span that starts at the saved time and ends
   now, or at the saved time if the clock went backwards. Its parent is the span
   `begin_wait` was called under.

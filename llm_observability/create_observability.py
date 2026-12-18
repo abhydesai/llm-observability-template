@@ -1,5 +1,8 @@
 """Builds the tracer provider and the `Observability` object an application keeps."""
 
+import time
+from collections.abc import Callable
+
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -12,7 +15,11 @@ from llm_observability.store import Store
 
 
 def create_observability(
-    settings: ObservabilitySettings, *, redact: Redactor, store: Store
+    settings: ObservabilitySettings,
+    *,
+    redact: Redactor,
+    store: Store,
+    clock_unix_nano: Callable[[], int] = time.time_ns,
 ) -> Observability:
     """Creates the object whose helpers record each step and send it to the store.
 
@@ -27,4 +34,4 @@ def create_observability(
     )
     provider = TracerProvider(resource=resource, sampler=ALWAYS_ON)
     provider.add_span_processor(BatchSpanProcessor(store.span_exporter))
-    return Observability(settings, store, provider, redact)
+    return Observability(settings, store, provider, redact, clock_unix_nano)

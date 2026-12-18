@@ -1,5 +1,7 @@
 """A `Store` that keeps spans in memory and feedback in a list, for the tests."""
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from opentelemetry.sdk.trace import ReadableSpan
@@ -65,6 +67,7 @@ def start_recording(
     redact: Redactor = keep_text,
     resource_attributes: dict[str, str] | None = None,
     step_attributes: dict[str, dict[str, str]] | None = None,
+    clock_unix_nano: Callable[[], int] = time.time_ns,
 ) -> Recording:
     """Creates an `Observability` whose spans go to memory."""
     exporter = InMemorySpanExporter()
@@ -79,5 +82,6 @@ def start_recording(
         settings or ObservabilitySettings(project_name="the-project"),
         redact=redact,
         store=store,
+        clock_unix_nano=clock_unix_nano,
     )
     return Recording(observability, exporter, feedback)

@@ -31,8 +31,11 @@ def read_incoming_context(headers: Mapping[str, str] | None) -> Context:
     return _propagator.extract(carrier, context=Context())
 
 
-def current_trace_headers() -> dict[str, str]:
-    """Returns the headers that name the current span, or none outside any span."""
+def current_trace_headers(context: Context | None = None) -> dict[str, str]:
+    """Returns the headers that name the span of `context`, or else the current span.
+
+    Outside any span they are empty.
+    """
     headers: dict[str, str] = {}
-    _propagator.inject(headers)
+    _propagator.inject(headers, context=context)
     return headers
