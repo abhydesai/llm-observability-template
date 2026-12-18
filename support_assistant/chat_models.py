@@ -77,20 +77,32 @@ class HttpChatModel:
         """Posts the prompt and reads the reply. An error status raises.
 
         The body is read as the OpenAI format gives it: a reply with no choices raises,
-        and a count that is missing or not a whole number is left out. Other bodies are
-        not meant to be covered.
+        a refusal's text stands for the missing text (else an empty one), and a count
+        that is missing or not a whole number is left out. Other bodies are not meant
+        to be covered.
         """
         body = {"model": self.model, "messages": list(messages)}
         response = self._client.post(self._url, json=body, headers=self._headers)
         response.raise_for_status()
         reply = response.json()
         usage = reply.get("usage") or {}
+        message = reply["choices"][0]["message"]
         return ChatReply(
-            text=reply["choices"][0]["message"]["content"],
+            text=text_or_refusal(message),
             model=reply.get("model"),
             input_tokens=count_or_none(usage.get("prompt_tokens")),
             output_tokens=count_or_none(usage.get("completion_tokens")),
         )
+
+
+def text_or_refusal(message: dict) -> str:
+    """The reply's text, else the refusal OpenAI's format gives in its place, else
+    an empty text, so the counts that came with it are still recorded.
+    """
+    for key in ("content", "refusal"):
+        if isinstance(message.get(key), str):
+            return message[key]
+    return ""
 
 
 def count_or_none(value: object) -> int | None:

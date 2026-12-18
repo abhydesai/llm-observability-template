@@ -35,7 +35,7 @@ def test_the_demo_completes_and_returns_four_trace_ids_with_an_exporter_that_rai
     assert len(trace_ids) == 4
     assert all(trace_id and len(trace_id) == 32 for trace_id in trace_ids)
     assert len(set(trace_ids)) == 4
-    assert capsys.readouterr().out.count(ScriptedChatModel.text) == 5
+    assert capsys.readouterr().out.count(ScriptedChatModel.text) == 4
 
 
 def test_the_demo_records_the_four_traces_and_the_poor_rating(

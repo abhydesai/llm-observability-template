@@ -7,3 +7,7 @@ A version is named by its date and is a git tag of the same name. A second versi
 the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
+
+- The first version: the library that records a request's steps and sends them to
+  Phoenix, feedback against a request, the support assistant and its demo, and the
+  Compose file that starts Phoenix.

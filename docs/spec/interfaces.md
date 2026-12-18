@@ -297,7 +297,7 @@ def run_demo() -> None                         # uv run python -m support_assist
   in it is made up; `false` turns it off. It passes `mask_email_addresses` as the
   redaction function. That function shows where
   redaction goes. It does not detect personal data.
-- The demo runs four requests and prints each trace id:
+- The demo runs four requests and prints each answer with its trace id:
 
 | Request | What it shows in Phoenix |
 |---|---|
