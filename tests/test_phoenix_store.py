@@ -154,7 +154,11 @@ def test_spans_name_the_project_and_carry_the_span_kinds_phoenix_shows(
 class BrokenExporter(SpanExporter):
     """An exporter that raises on every call, as a store that is down may."""
 
+    def __init__(self) -> None:
+        self.exports_tried = 0
+
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
+        self.exports_tried += 1
         raise ConnectionError("the store is down")
 
     def force_flush(self, timeout_millis: int = 30_000) -> bool:
@@ -165,8 +169,9 @@ class BrokenExporter(SpanExporter):
 
 
 def test_an_exporter_that_raises_changes_no_answer_and_raises_nothing() -> None:
+    exporter = BrokenExporter()
     store = Store(
-        span_exporter=BrokenExporter(),
+        span_exporter=exporter,
         resource_attributes={},
         step_attributes={},
         feedback_store=FeedbackList(),
@@ -178,6 +183,7 @@ def test_an_exporter_that_raises_changes_no_answer_and_raises_nothing() -> None:
     def answer() -> str:
         result = run_every_kind_of_step(observability)
         observability.flush()  # the export, and its failure, happen inside the call
+        assert exporter.exports_tried > 0
         return result
 
     assert answer() == "the answer"
