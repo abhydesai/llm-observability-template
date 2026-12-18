@@ -76,8 +76,8 @@ class HttpChatModel:
     def complete(self, messages: Sequence[ChatMessage]) -> ChatReply:
         """Posts the prompt and reads the reply. An error status raises.
 
-        The body is read as the OpenAI format gives it: a reply with no choices raises,
-        and a count that is missing or not a whole number is left out. Other bodies are
+        The body is read as the OpenAI format gives it: a reply with no choices or no
+        text, as a refusal may have, raises, and a count that is missing or not a whole number is left out. Other bodies are
         not meant to be covered.
         """
         body = {"model": self.model, "messages": list(messages)}
@@ -85,8 +85,11 @@ class HttpChatModel:
         response.raise_for_status()
         reply = response.json()
         usage = reply.get("usage") or {}
+        text = reply["choices"][0]["message"].get("content")
+        if not isinstance(text, str):
+            raise TypeError("the model's reply has no text")
         return ChatReply(
-            text=reply["choices"][0]["message"]["content"],
+            text=text,
             model=reply.get("model"),
             input_tokens=count_or_none(usage.get("prompt_tokens")),
             output_tokens=count_or_none(usage.get("completion_tokens")),

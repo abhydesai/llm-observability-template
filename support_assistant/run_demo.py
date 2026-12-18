@@ -101,7 +101,6 @@ def run_demo_requests(
         model=model,
         sleep=sleep,
     )
-    print(f"Pending: {pending.text}")
     if pending.pending_refund is not None:  # a staff member approves it
         pending = resume_after_approval(
             pending.pending_refund, True, observability=observability, model=model

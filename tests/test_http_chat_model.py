@@ -77,6 +77,15 @@ def test_a_reply_with_no_choices_raises() -> None:
         model_on(EndpointStandIn(body={"choices": []})).complete([])
 
 
+def test_a_reply_with_no_text_raises_and_marks_the_model_span_failed(
+    recording: Recording,
+) -> None:
+    refusal = {"choices": [{"message": {"role": "assistant", "content": None}}]}
+    with pytest.raises(TypeError, match="no text"):
+        ask(recording, model_on(EndpointStandIn(body=refusal)))
+    assert recording.span("chat small-model").status.is_ok is False
+
+
 def test_an_error_status_raises_and_marks_the_model_span_failed(
     recording: Recording,
 ) -> None:
